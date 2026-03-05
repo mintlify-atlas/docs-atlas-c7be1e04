@@ -1,0 +1,119 @@
+{
+  "projectType": "saas",
+  "projectName": "GamePanelX",
+  "projectDescription": "Free and open source game control panel for managing game servers, voice servers, and hosting infrastructure.",
+  "theme": "aspen",
+  "primaryColor": "#1E3A8A",
+  "lightColor": "#3B82F6",
+  "darkColor": "#1E40AF",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/server-management",
+              "features/user-management",
+              "features/network-management",
+              "features/game-support"
+            ]
+          },
+          {
+            "group": "Administration",
+            "pages": [
+              "admin/dashboard",
+              "admin/games",
+              "admin/templates",
+              "admin/network-configuration",
+              "admin/settings"
+            ]
+          },
+          {
+            "group": "Client Portal",
+            "pages": [
+              "client/overview",
+              "client/managing-servers",
+              "client/file-management",
+              "client/console-access"
+            ]
+          },
+          {
+            "group": "Server Management",
+            "pages": [
+              "servers/creating-servers",
+              "servers/starting-stopping",
+              "servers/updating-servers",
+              "servers/templates"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/plugins",
+              "advanced/remote-scripts",
+              "advanced/steamcmd",
+              "advanced/gameq-integration"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "API Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/servers",
+              "api/users"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multi-game server management",
+    "Remote server control via SSH",
+    "User and permissions management",
+    "Template-based server deployment",
+    "File manager with web-based editor",
+    "Real-time server monitoring with GameQ",
+    "Plugin system for extensibility",
+    "Network and IP management",
+    "SteamCMD integration for game updates",
+    "AJAX-powered interface"
+  ],
+  "publicApiSurface": [
+    "api/api.php?class=servers&action=list",
+    "api/api.php?class=servers&action=create",
+    "api/api.php?class=servers&action=delete",
+    "api/api.php?class=servers&action=start",
+    "api/api.php?class=servers&action=stop",
+    "api/api.php?class=servers&action=restart",
+    "api/api.php?class=users&action=list",
+    "api/api.php?class=users&action=create",
+    "api/api.php?class=users&action=delete",
+    "_SERVERS/scripts/CreateServer",
+    "_SERVERS/scripts/Restart",
+    "_SERVERS/scripts/Stop",
+    "_SERVERS/scripts/UpdateServer",
+    "_SERVERS/scripts/CreateTemplate"
+  ]
+}
