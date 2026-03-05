@@ -1,0 +1,573 @@
+---
+title: 'User API Endpoints'
+description: 'Create, update, and manage user accounts via the GamePanelX API'
+icon: 'users'
+---
+
+## Overview
+
+The Users API allows you to programmatically create, update, and delete user accounts in GamePanelX. All user operations use `class=users` in the API request.
+
+## Available Actions
+
+- `create` - Create a new user account
+- `update` - Update an existing user account
+- `delete` - Delete a user account
+
+---
+
+## Create User
+
+Creates a new user account in GamePanelX.
+
+### Endpoint
+
+```
+POST /api/api.php?class=users&action=create
+```
+
+### Parameters
+
+<ParamField path="key" type="string" required>
+  Your API authentication key
+</ParamField>
+
+<ParamField path="class" type="string" required>
+  Must be `users`
+</ParamField>
+
+<ParamField path="action" type="string" required>
+  Must be `create`
+</ParamField>
+
+<ParamField path="username" type="string" required>
+  Username for the new account (must be unique)
+</ParamField>
+
+<ParamField path="password" type="string" required>
+  Password for the new account
+</ParamField>
+
+<ParamField path="email" type="string" required>
+  Email address for the new account
+</ParamField>
+
+<ParamField path="first_name" type="string" required>
+  First name of the user
+</ParamField>
+
+<ParamField path="last_name" type="string" required>
+  Last name of the user
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-domain.com/api/api.php \
+  -d "key=YOUR_API_KEY" \
+  -d "class=users" \
+  -d "action=create" \
+  -d "username=john_doe" \
+  -d "password=secure_password123" \
+  -d "email=john.doe@example.com" \
+  -d "first_name=John" \
+  -d "last_name=Doe"
+```
+
+```python Python
+import requests
+
+data = {
+    'key': 'YOUR_API_KEY',
+    'class': 'users',
+    'action': 'create',
+    'username': 'john_doe',
+    'password': 'secure_password123',
+    'email': 'john.doe@example.com',
+    'first_name': 'John',
+    'last_name': 'Doe'
+}
+
+response = requests.post(
+    'https://your-domain.com/api/api.php',
+    data=data
+)
+
+print(response.text)
+```
+
+```php PHP
+<?php
+$data = [
+    'key' => 'YOUR_API_KEY',
+    'class' => 'users',
+    'action' => 'create',
+    'username' => 'john_doe',
+    'password' => 'secure_password123',
+    'email' => 'john.doe@example.com',
+    'first_name' => 'John',
+    'last_name' => 'Doe'
+];
+
+$ch = curl_init('https://your-domain.com/api/api.php');
+curl_setopt($ch, CURLOPT_POST, 1);
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+echo $response;
+?>
+```
+</CodeGroup>
+
+### Response
+
+<ResponseField name="success" type="string">
+  Returns `success` if the user was created successfully, or an error message if creation failed
+</ResponseField>
+
+**Success Example:**
+```
+success
+```
+
+**Error Example:**
+```
+Username already exists
+```
+
+<Note>
+The underlying method returns a numeric user ID on success, but the API endpoint returns `success` instead of the user ID.
+</Note>
+
+---
+
+## Update User
+
+Updates an existing user account's information.
+
+### Endpoint
+
+```
+POST /api/api.php?class=users&action=update
+```
+
+### Parameters
+
+<ParamField path="key" type="string" required>
+  Your API authentication key
+</ParamField>
+
+<ParamField path="class" type="string" required>
+  Must be `users`
+</ParamField>
+
+<ParamField path="action" type="string" required>
+  Must be `update`
+</ParamField>
+
+<ParamField path="userid" type="integer" required>
+  The ID of the user to update
+</ParamField>
+
+<ParamField path="username" type="string" optional>
+  New username for the account
+</ParamField>
+
+<ParamField path="password" type="string" optional>
+  New password for the account
+</ParamField>
+
+<ParamField path="email" type="string" optional>
+  New email address for the account
+</ParamField>
+
+<ParamField path="first_name" type="string" optional>
+  New first name
+</ParamField>
+
+<ParamField path="last_name" type="string" optional>
+  New last name
+</ParamField>
+
+<ParamField path="language" type="string" optional>
+  User's preferred language (e.g., `english`, `spanish`)
+</ParamField>
+
+<ParamField path="theme" type="string" optional>
+  User's preferred theme
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-domain.com/api/api.php \
+  -d "key=YOUR_API_KEY" \
+  -d "class=users" \
+  -d "action=update" \
+  -d "userid=42" \
+  -d "email=newemail@example.com" \
+  -d "first_name=Jane" \
+  -d "language=english" \
+  -d "theme=dark"
+```
+
+```python Python
+import requests
+
+data = {
+    'key': 'YOUR_API_KEY',
+    'class': 'users',
+    'action': 'update',
+    'userid': 42,
+    'email': 'newemail@example.com',
+    'first_name': 'Jane',
+    'language': 'english',
+    'theme': 'dark'
+}
+
+response = requests.post(
+    'https://your-domain.com/api/api.php',
+    data=data
+)
+
+print(response.text)
+```
+
+```php PHP
+<?php
+$data = [
+    'key' => 'YOUR_API_KEY',
+    'class' => 'users',
+    'action' => 'update',
+    'userid' => 42,
+    'email' => 'newemail@example.com',
+    'first_name' => 'Jane',
+    'language' => 'english',
+    'theme' => 'dark'
+];
+
+$ch = curl_init('https://your-domain.com/api/api.php');
+curl_setopt($ch, CURLOPT_POST, 1);
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+echo $response;
+?>
+```
+</CodeGroup>
+
+### Response
+
+<ResponseField name="success" type="string">
+  Returns a success message or error
+</ResponseField>
+
+<Note>
+You only need to include the parameters you want to update. Parameters not included in the request will remain unchanged.
+</Note>
+
+---
+
+## Delete User
+
+Deletes a user account from GamePanelX.
+
+<Warning>
+Deleting a user account may affect associated game servers. Ensure you handle server ownership appropriately before deleting users.
+</Warning>
+
+### Endpoint
+
+```
+POST /api/api.php?class=users&action=delete
+```
+
+### Parameters
+
+<ParamField path="key" type="string" required>
+  Your API authentication key
+</ParamField>
+
+<ParamField path="class" type="string" required>
+  Must be `users`
+</ParamField>
+
+<ParamField path="action" type="string" required>
+  Must be `delete`
+</ParamField>
+
+<ParamField path="userid" type="integer" required>
+  The ID of the user to delete
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-domain.com/api/api.php \
+  -d "key=YOUR_API_KEY" \
+  -d "class=users" \
+  -d "action=delete" \
+  -d "userid=42"
+```
+
+```python Python
+import requests
+
+data = {
+    'key': 'YOUR_API_KEY',
+    'class': 'users',
+    'action': 'delete',
+    'userid': 42
+}
+
+response = requests.post(
+    'https://your-domain.com/api/api.php',
+    data=data
+)
+
+print(response.text)
+```
+
+```php PHP
+<?php
+$data = [
+    'key' => 'YOUR_API_KEY',
+    'class' => 'users',
+    'action' => 'delete',
+    'userid' => 42
+];
+
+$ch = curl_init('https://your-domain.com/api/api.php');
+curl_setopt($ch, CURLOPT_POST, 1);
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+echo $response;
+?>
+```
+</CodeGroup>
+
+### Response
+
+<ResponseField name="success" type="string">
+  Returns a success message or error
+</ResponseField>
+
+---
+
+## Common Errors
+
+| Error Message | Cause | Solution |
+|--------------|-------|----------|
+| `Unknown API action` | Invalid action specified | Use `create`, `update`, or `delete` |
+| `Username already exists` | Username is taken | Choose a different username |
+| `User not found` | Invalid user ID | Verify the user ID exists |
+
+---
+
+## Best Practices
+
+### 1. Store User IDs
+
+When creating users, store the user ID for future update and delete operations. You can retrieve user IDs from the GamePanelX database or admin panel.
+
+### 2. Use Strong Passwords
+
+<Warning>
+Always enforce strong password requirements when creating user accounts via the API.
+</Warning>
+
+```python
+import re
+
+def validate_password(password):
+    if len(password) < 8:
+        return False
+    if not re.search(r'[A-Z]', password):
+        return False
+    if not re.search(r'[a-z]', password):
+        return False
+    if not re.search(r'[0-9]', password):
+        return False
+    return True
+```
+
+### 3. Validate Email Addresses
+
+Ensure email addresses are properly formatted before sending them to the API:
+
+```python
+import re
+
+def validate_email(email):
+    pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    return re.match(pattern, email) is not None
+```
+
+### 4. Handle Username Uniqueness
+
+Check if a username exists before attempting to create a new user to avoid conflicts.
+
+### 5. Partial Updates
+
+When using the update action, you only need to include the fields you want to change:
+
+```bash
+# Only update email and language
+curl -X POST https://your-domain.com/api/api.php \
+  -d "key=YOUR_API_KEY" \
+  -d "class=users" \
+  -d "action=update" \
+  -d "userid=42" \
+  -d "email=new@example.com" \
+  -d "language=spanish"
+```
+
+---
+
+## User Creation Workflow
+
+Here's a complete workflow for creating a user with error handling:
+
+<CodeGroup>
+```python Python with Error Handling
+import requests
+import re
+
+def create_user(api_key, api_url, username, password, email, first_name, last_name):
+    # Validate inputs
+    if not validate_email(email):
+        return {'success': False, 'error': 'Invalid email format'}
+    
+    if not validate_password(password):
+        return {'success': False, 'error': 'Password too weak'}
+    
+    # Make API request
+    data = {
+        'key': api_key,
+        'class': 'users',
+        'action': 'create',
+        'username': username,
+        'password': password,
+        'email': email,
+        'first_name': first_name,
+        'last_name': last_name
+    }
+    
+    try:
+        response = requests.post(api_url, data=data, timeout=30)
+        
+        if response.text == 'success':
+            return {'success': True, 'message': 'User created successfully'}
+        else:
+            return {'success': False, 'error': response.text}
+    
+    except requests.exceptions.RequestException as e:
+        return {'success': False, 'error': str(e)}
+
+def validate_email(email):
+    pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    return re.match(pattern, email) is not None
+
+def validate_password(password):
+    return len(password) >= 8
+
+# Usage
+result = create_user(
+    api_key='YOUR_API_KEY',
+    api_url='https://your-domain.com/api/api.php',
+    username='john_doe',
+    password='SecurePass123',
+    email='john@example.com',
+    first_name='John',
+    last_name='Doe'
+)
+
+print(result)
+```
+
+```php PHP with Error Handling
+<?php
+function createUser($apiKey, $apiUrl, $username, $password, $email, $firstName, $lastName) {
+    // Validate inputs
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return ['success' => false, 'error' => 'Invalid email format'];
+    }
+    
+    if (strlen($password) < 8) {
+        return ['success' => false, 'error' => 'Password too weak'];
+    }
+    
+    // Make API request
+    $data = [
+        'key' => $apiKey,
+        'class' => 'users',
+        'action' => 'create',
+        'username' => $username,
+        'password' => $password,
+        'email' => $email,
+        'first_name' => $firstName,
+        'last_name' => $lastName
+    ];
+    
+    $ch = curl_init($apiUrl);
+    curl_setopt($ch, CURLOPT_POST, 1);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+    
+    $response = curl_exec($ch);
+    $error = curl_error($ch);
+    curl_close($ch);
+    
+    if ($error) {
+        return ['success' => false, 'error' => $error];
+    }
+    
+    if ($response === 'success') {
+        return ['success' => true, 'message' => 'User created successfully'];
+    } else {
+        return ['success' => false, 'error' => $response];
+    }
+}
+
+// Usage
+$result = createUser(
+    'YOUR_API_KEY',
+    'https://your-domain.com/api/api.php',
+    'john_doe',
+    'SecurePass123',
+    'john@example.com',
+    'John',
+    'Doe'
+);
+
+print_r($result);
+?>
+```
+</CodeGroup>
+
+---
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Server API" icon="server" href="/api/servers">
+    Manage game servers
+  </Card>
+  <Card title="Authentication" icon="key" href="/api/authentication">
+    API authentication guide
+  </Card>
+</CardGroup>

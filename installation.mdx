@@ -1,0 +1,241 @@
+---
+title: Installation
+description: Complete installation guide for GamePanelX V3
+---
+
+GamePanelX V3 is a free and open source game control panel that allows you to manage game servers through a web interface. This guide will walk you through the complete installation process.
+
+## System Requirements
+
+Before installing GamePanelX, ensure your system meets the following requirements:
+
+<CardGroup cols={2}>
+  <Card title="Web Server" icon="server">
+    Apache or Nginx with PHP support
+  </Card>
+  <Card title="PHP Version" icon="php">
+    PHP 5.0 or greater (PHP 7+ recommended)
+  </Card>
+  <Card title="Database" icon="database">
+    MySQL 5.0 or greater
+  </Card>
+  <Card title="PHP Extensions" icon="puzzle-piece">
+    - MySQL support (`mysql_connect`)
+    - cURL support (`curl_init`)
+  </Card>
+</CardGroup>
+
+<Warning>
+  GamePanelX requires specific PHP extensions to function properly. The installer will check for these requirements automatically.
+</Warning>
+
+## Pre-Installation Steps
+
+<Steps>
+  <Step title="Download GamePanelX">
+    Download the latest version of GamePanelX V3 from the [official downloads page](https://gamepanelx.com/downloads/).
+    
+    ```bash
+    cd /var/www/html
+    wget https://gamepanelx.com/downloads/GamePanelX-V3-Latest.tar.gz
+    tar -xzf GamePanelX-V3-Latest.tar.gz
+    ```
+  </Step>
+
+  <Step title="Set Permissions">
+    The `_SERVERS` directory must be owned by your web server user for GamePanelX to manage game servers properly.
+    
+    ```bash
+    # Replace 'www-data' with your web server user
+    sudo chown www-data: /var/www/html/gpx/_SERVERS -R
+    sudo chmod ug+rx /var/www/html/gpx/_SERVERS/scripts/*
+    ```
+    
+    <Note>
+      The installer will verify that the `_SERVERS` directory has correct permissions. Common web server users include `www-data` (Debian/Ubuntu), `apache` (CentOS/RHEL), or `nginx`.
+    </Note>
+  </Step>
+
+  <Step title="Create MySQL Database">
+    Create a database and user for GamePanelX:
+    
+    ```sql
+    CREATE DATABASE gpx;
+    CREATE USER 'gpx_user'@'localhost' IDENTIFIED BY 'your_secure_password';
+    GRANT ALL PRIVILEGES ON gpx.* TO 'gpx_user'@'localhost';
+    FLUSH PRIVILEGES;
+    ```
+  </Step>
+</Steps>
+
+## Installation Process
+
+<Steps>
+  <Step title="Access the Installer">
+    Navigate to the install directory in your web browser:
+    
+    ```
+    http://your-domain.com/install/
+    ```
+    
+    You'll be presented with the GamePanelX installation wizard.
+  </Step>
+
+  <Step title="Configure Settings">
+    The installer will prompt you for the following information:
+    
+    ### Language Settings
+    - **Default Language**: Select your preferred language (English by default)
+    
+    ### Database Configuration
+    - **Database Host**: `localhost` (or your MySQL server address)
+    - **Database Name**: The database you created (e.g., `gpx`)
+    - **Database Username**: Your database user
+    - **Database Password**: Your database password
+    
+    ### Administrator Account
+    - **Admin Username**: Default is `admin` (can be customized)
+    - **Admin Email**: Your email address for notifications
+    - **Admin Password**: A strong password for the admin account
+    - **Confirm Password**: Re-enter your admin password
+    
+    <Warning>
+      Choose a strong admin password! This account has full access to your GamePanelX installation.
+    </Warning>
+  </Step>
+
+  <Step title="Run Installation">
+    Click the **Install** button to begin the installation process.
+    
+    The installer will:
+    1. Verify PHP requirements (MySQL and cURL support)
+    2. Check PHP version (must be 5.0 or greater)
+    3. Verify `_SERVERS` directory permissions
+    4. Create database tables from `/install/sql/3.0.12.sql`
+    5. Create the administrator account
+    6. Generate the `configuration.php` file
+    7. Insert default configuration settings
+    8. Add a local network server automatically
+    9. Create a sample user account
+  </Step>
+
+  <Step title="Delete Installation Directory">
+    For security reasons, you **must** delete the `install` directory after installation:
+    
+    ```bash
+    rm -rf /var/www/html/gpx/install/
+    ```
+    
+    <Warning>
+      GamePanelX will refuse to load if the install directory still exists. This is a critical security measure.
+    </Warning>
+  </Step>
+</Steps>
+
+## Configuration File
+
+The installer automatically creates `configuration.php` in your GamePanelX root directory. This file contains:
+
+```php configuration.php
+<?php
+// Main GamePanelX Configuration File
+$settings['db_host']      = 'localhost';
+$settings['db_name']      = 'gpx';
+$settings['db_username']  = 'gpx_user';
+$settings['db_password']  = 'your_password';
+$settings['docroot']      = '/var/www/html/gpx/';
+$settings['enc_key']      = 'auto_generated_key';
+$settings['debug']        = false;
+
+if(!defined('DOCROOT'))
+{
+    define('DOCROOT', $settings['docroot']);
+    define('GPXDEBUG', $settings['debug']);
+}
+
+date_default_timezone_set('US/Central');
+
+if($settings['debug']) error_reporting(E_ALL);
+else error_reporting(E_ERROR);
+?>
+```
+
+<Note>
+  The installer automatically detects your document root and generates a secure encryption key. You can manually edit this file if needed, but typically no changes are required.
+</Note>
+
+## Database Tables
+
+The installer creates the following core tables:
+
+- `admins` - Administrator accounts and credentials
+- `configuration` - System-wide configuration settings
+- `default_games` - Game server definitions and templates
+- `default_startup` - Startup command configurations for games
+- `loadavg` - Server load monitoring data
+- `network` - Network servers (physical/virtual machines)
+- `servers` - Game server instances
+- `templates` - Game server templates for quick deployment
+- `users` - Client user accounts
+
+## Post-Installation
+
+After installation completes successfully:
+
+1. The admin panel is accessible at: `http://your-domain.com/admin/`
+2. The client portal is accessible at: `http://your-domain.com/`
+3. A local network server is automatically created using your server's IP
+4. An example user account is created for testing
+
+## Troubleshooting
+
+### Installation Fails with MySQL Error
+
+If you see an error like `Failed to connect to the database`, verify:
+- Your database credentials are correct
+- The MySQL server is running
+- The database exists and the user has proper privileges
+
+### Permission Denied on _SERVERS Directory
+
+The installer checks that the `_SERVERS` directory is owned by the web server user:
+
+```bash
+# Check current ownership
+ls -la _SERVERS/
+
+# Fix ownership (replace www-data with your web server user)
+sudo chown www-data: _SERVERS -R
+sudo chmod ug+rx _SERVERS/scripts/*
+```
+
+### Missing PHP Extensions
+
+If the installer reports missing MySQL or cURL support:
+
+```bash
+# Debian/Ubuntu
+sudo apt-get install php-mysql php-curl
+sudo systemctl restart apache2
+
+# CentOS/RHEL
+sudo yum install php-mysql php-curl
+sudo systemctl restart httpd
+```
+
+### Can't Create configuration.php
+
+If the installer can't write the configuration file:
+
+1. Create it manually: `touch configuration.php`
+2. Make it writable: `chmod 666 configuration.php`
+3. Re-run the installer
+4. Set secure permissions after: `chmod 644 configuration.php`
+
+## Next Steps
+
+Once installation is complete, proceed to the [Quick Start Guide](/quickstart) to learn how to:
+- Log in to the admin panel
+- Add your first game server template
+- Create game servers
+- Manage users and permissions

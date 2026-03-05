@@ -1,80 +1,406 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick Start Guide
+description: Get started with GamePanelX V3 - from installation to your first game server
 ---
 
-## Get started in three steps
+This guide will walk you through using GamePanelX for the first time, from logging in to creating and managing your first game server.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+Before starting this guide, ensure you have:
+- Completed the [Installation](/installation) process
+- Deleted the `install` directory
+- Access to your admin credentials
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+## Accessing the Admin Panel
+
+<Steps>
+  <Step title="Navigate to Admin Login">
+    Open your web browser and go to the admin panel:
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    ```
+    http://your-domain.com/admin/
+    ```
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    You'll see the GamePanelX admin login page.
+  </Step>
 
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+  <Step title="Log In">
+    Enter your administrator credentials:
+    - **Username**: The admin username you created during installation (default: `admin`)
+    - **Password**: Your admin password
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    Click **Login** or press Enter to authenticate.
+    
+    <Note>
+      The login form is located in `/admin/login.php` and uses AJAX for authentication. Your session is stored securely with session variables `gpx_userid` and `gpx_type`.
+    </Note>
+  </Step>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+  <Step title="Explore the Dashboard">
+    After successful login, you'll be redirected to the main admin dashboard at `/admin/index.php`.
+    
+    The dashboard provides quick access to:
+    - Server management
+    - User accounts
+    - Game templates
+    - Network configuration
+    - System settings
+  </Step>
+</Steps>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+## Understanding the Architecture
 
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
+Before creating servers, it's important to understand GamePanelX's core concepts:
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Network Servers" icon="network-wired">
+    Physical or virtual machines that host game servers. The installer creates a local network server automatically.
+  </Card>
+  <Card title="Templates" icon="box">
+    Pre-configured game server packages stored as `.tar.gz` archives in `_SERVERS/templates/`. Used for quick server deployment.
+  </Card>
+  <Card title="Game Servers" icon="gamepad">
+    Individual game server instances running on network servers, created from templates.
+  </Card>
+  <Card title="Users" icon="users">
+    Client accounts that can own and manage game servers through the client portal.
+  </Card>
 </CardGroup>
 
+## Creating Your First Game Template
+
+Game servers are created from templates. Let's create a template first:
+
+<Steps>
+  <Step title="Navigate to Templates">
+    From the admin dashboard, click **Templates** in the navigation menu.
+  </Step>
+
+  <Step title="Add New Template">
+    Click **Create Template** or **Add New** button.
+    
+    You'll need to provide:
+    - **Network Server**: Select your local server (created during installation)
+    - **Game Type**: Choose from supported games in the `default_games` table
+    - **Description**: A friendly name for this template (e.g., "CS:GO Standard")
+    - **Installation Method**: Choose one of:
+      - **Archive Path**: Path to a `.tar.gz` file with game files
+      - **Steam/SteamCMD**: Automatic installation via Steam (requires Steam credentials)
+      - **Auto Install**: Custom installation script with mirrors
+  </Step>
+
+  <Step title="Configure Installation">
+    ### For Archive-Based Installation
+    ```bash
+    # Place your game files in the templates directory
+    /path/to/gpx/_SERVERS/templates/game-files.tar.gz
+    ```
+    
+    ### For Steam/SteamCMD Installation
+    The template system uses the `_SERVERS/scripts/SteamInstall` or `_SERVERS/scripts/SteamCMDInstall` scripts.
+    
+    Configure Steam credentials in **Settings** first:
+    - Navigate to **Admin** → **Settings**
+    - Enter your Steam username and password
+    - Save settings
+    
+    <Warning>
+      SteamCMD templates require valid Steam credentials. Some games also require Steam Guard authentication codes.
+    </Warning>
+  </Step>
+
+  <Step title="Monitor Template Creation">
+    The template creation process runs in the background:
+    1. A remote token is generated for callbacks
+    2. The appropriate installation script is executed on the network server
+    3. Files are extracted or downloaded to `_SERVERS/templates/{template_id}.tar.gz`
+    4. Status updates are sent back via callback to `/includes/callback.php`
+    
+    You can check the status in the Templates list. Status indicators include:
+    - `running` - Template is being created
+    - `steam_running` - Steam installation in progress
+    - `completed` - Template is ready for use
+    - `failed` - Installation encountered an error
+  </Step>
+</Steps>
+
+## Creating a Game Server
+
+Once you have a template, you can create game servers:
+
+<Steps>
+  <Step title="Navigate to Servers">
+    From the admin dashboard, click **Servers** → **Add Server**.
+    
+    This loads `/admin/serveradd.php`.
+  </Step>
+
+  <Step title="Configure Server Settings">
+    Fill in the server creation form:
+    
+    ### Network Configuration
+    - **Network Server**: Select the network server to host this game server
+    - **Server Type**: Choose the game/template (templates filtered by selected network)
+    
+    ### Ownership
+    - **Owner**: Select a user account (the installer creates an `example` user by default)
+    
+    ### Server Details
+    - **Port**: The game server port (e.g., `27015` for Source games)
+    - **Description**: Optional description for this server instance
+    
+    <Note>
+      The system automatically checks if the IP:Port combination is already in use to prevent conflicts.
+    </Note>
+  </Step>
+
+  <Step title="Create the Server">
+    Click **Create Server** to begin the server creation process.
+    
+    The `_SERVERS/scripts/CreateServer` script is executed with parameters:
+    ```bash
+    CreateServer -u <username> -i <ip> -p <port> -x <template_id> \
+      -s yes -P server.pid -o './startup-command'
+    ```
+    
+    The script:
+    1. Creates the server directory: `_SERVERS/accounts/<username>/<ip>.<port>/`
+    2. Extracts the template archive to the server directory
+    3. Sets up proper permissions and ownership
+    4. Optionally starts the server if configured
+  </Step>
+
+  <Step title="Verify Server Creation">
+    Once created, your server appears in the **Servers** list with:
+    - Server IP and port
+    - Owner username
+    - Current status (online/offline)
+    - Game type
+    - Description
+  </Step>
+</Steps>
+
+## Managing Game Servers
+
+GamePanelX provides several management actions through `/ajax/server_actions.php`:
+
+### Start/Restart Server
+
+```javascript
+// The admin interface uses AJAX calls
+server_restart(server_id);
+```
+
+The restart action:
+1. Retrieves server info from the `servers` table
+2. Updates the configuration file with current settings
+3. Executes `_SERVERS/scripts/Restart` with parameters:
+   ```bash
+   Restart -u <username> -i <ip> -p <port> -P <pid_file> \
+     -w <working_dir> -o '<startup_command>'
+   ```
+
+### Stop Server
+
+```javascript
+server_stop(server_id);
+```
+
+Executes the `_SERVERS/scripts/Stop` script to gracefully shut down the game server.
+
+### Update Server
+
+For Steam-based servers, you can run updates:
+```javascript
+server_update(server_id);
+```
+
+Executes the `_SERVERS/scripts/UpdateServer` script with the configured update command.
+
+## Server Configuration Files
+
+GamePanelX automatically manages game server configuration files. When you modify settings through the web interface:
+
+1. Settings are stored in the database (`servers` table)
+2. On restart, `configupdate()` method updates the actual config file
+3. The config file path is defined in `default_games.config_file`
+4. Settings use the separator defined in `default_games.cfg_separator`
+
+Common configuration variables:
+- `cfg_ip` - Server IP address
+- `cfg_port` - Server port
+- `cfg_maxplayers` - Maximum players
+- `cfg_map` - Default map
+- `cfg_hostname` - Server hostname
+- `cfg_rcon` - RCON password
+- `cfg_password` - Server password
+
+## Accessing the Client Portal
+
+Your users can manage their servers through the client portal:
+
+<Steps>
+  <Step title="Client Login">
+    Users access the client portal at:
+    ```
+    http://your-domain.com/
+    ```
+    
+    They log in with their username and password (stored in the `users` table).
+  </Step>
+
+  <Step title="Server Management">
+    From the client interface (`/index.php`), users can:
+    - View their game servers
+    - Start/stop/restart servers
+    - View server status and player count (via GameQ integration)
+    - Access file manager for server files
+    - View server console output
+    - Modify basic settings
+  </Step>
+
+  <Step title="File Management">
+    The file manager allows users to:
+    - Browse server directories
+    - Edit configuration files
+    - Upload/download files
+    - Create/delete directories
+    - Set file permissions
+    
+    All file operations use the `_SERVERS/scripts/` scripts for security.
+  </Step>
+</Steps>
+
+## Server Monitoring with GameQ
+
+GamePanelX includes GameQ v2 integration for real-time server querying:
+
+```php
+// Example from includes/classes/servers.php
+public function query($srv_arr)
+{
+    require(DOCROOT.'/includes/GameQ/GameQ.php');
+    
+    $server = array(
+        'id' => $srv_arr[0]['id'],
+        'type' => $srv_arr[0]['gameq_name'],
+        'host' => $srv_arr[0]['ip'].':'.$srv_arr[0]['port']
+    );
+    
+    $gq = new GameQ();
+    $gq->addServer($server);
+    $gq->setOption('timeout', 5);
+    $gq->setFilter('normalise');
+    $results = $gq->requestData();
+    
+    return $results;
+}
+```
+
+This provides:
+- Online/offline status
+- Current player count
+- Maximum players
+- Current map
+- Server hostname
+
+## Common Workflows
+
+### Adding Multiple Servers
+
+<CodeGroup>
+```bash Script Approach
+# The CreateServer script can be called directly
+cd /path/to/gpx/_SERVERS/scripts
+./CreateServer -u player1 -i 192.168.1.100 -p 27015 -x 5 -s yes
+./CreateServer -u player2 -i 192.168.1.100 -p 27016 -x 5 -s yes
+```
+
+```php API Approach
+// Use the GamePanelX API (if enabled)
+POST /api/api.php
+{
+  "action": "create_server",
+  "api_key": "your_api_key",
+  "user_id": 1,
+  "network_id": 1,
+  "template_id": 5,
+  "port": 27015
+}
+```
+</CodeGroup>
+
+### Bulk User Creation
+
+Create multiple users for your game servers:
+
+1. Navigate to **Users** → **Add User**
+2. Fill in user details (username, password, email, name)
+3. The system creates:
+   - User account in the `users` table
+   - Encrypted credentials for SSH access
+   - System user on network servers (via `_SERVERS/scripts/CreateUser`)
+
+## Next Steps
+
+Now that you have GamePanelX running:
+
+<CardGroup cols={2}>
+  <Card title="Server Management" icon="server" href="/servers/creating-servers">
+    Learn advanced server creation and management techniques
+  </Card>
+  <Card title="User Management" icon="users" href="/features/user-management">
+    Manage user accounts and permissions
+  </Card>
+  <Card title="Network Configuration" icon="network-wired" href="/admin/network-configuration">
+    Add and configure additional network servers
+  </Card>
+  <Card title="Templates" icon="box" href="/servers/templates">
+    Create custom game server templates
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+### Server Won't Start
+
+Check the server logs:
+```bash
+# View GamePanelX logs
+tail -f _SERVERS/logs/servers.log
+tail -f _SERVERS/logs/gpx.log
+
+# Check server-specific output
+cat _SERVERS/accounts/<username>/<ip>.<port>/console.log
+```
+
+### Permission Issues
+
+Ensure proper ownership:
+```bash
+# All server files should be owned by the web server user
+sudo chown www-data: _SERVERS/accounts/<username>/<ip>.<port> -R
+```
+
+### Port Already in Use
+
+GamePanelX checks for port conflicts, but you can verify manually:
+```bash
+# Check if port is in use
+sudo netstat -tulpn | grep <port>
+
+# Kill process using the port if needed
+sudo kill -9 <pid>
+```
+
+### Template Creation Fails
+
+Check template status and logs:
+1. Navigate to **Templates** in admin panel
+2. Check the status column
+3. Review `/var/log/syslog` or `_SERVERS/logs/templates.log` for errors
+
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  For Steam-based templates, ensure your Steam credentials are valid and Steam Guard is configured properly in the settings.
 </Note>

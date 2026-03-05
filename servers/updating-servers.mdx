@@ -1,0 +1,433 @@
+---
+title: 'Updating Servers'
+description: 'Update game server files using SteamCMD and custom update commands'
+icon: 'download'
+---
+
+## Overview
+
+The `UpdateServer` script handles updating game servers with new files, primarily through Valve's SteamCMD utility. It automatically stops the server, performs the update, and provides status callbacks.
+
+## Basic Usage
+
+The `UpdateServer` script is located at `~/_SERVERS/scripts/UpdateServer`.
+
+### SteamCMD Update
+
+```bash
+./UpdateServer -u user123 -i 192.168.10.10 -p 27015 \
+  -g 232330 \
+  -d anonymous \
+  -o './steam -command update ...'
+```
+
+### Custom Update Command
+
+```bash
+./UpdateServer -u user123 -i 192.168.10.10 -p 27015 \
+  -o './custom_update_script.sh'
+```
+
+## Command-Line Parameters
+
+<ParamField path="-u" type="string" required>
+  **Username**
+  
+  Client's GPX username for the server account.
+</ParamField>
+
+<ParamField path="-i" type="string" required>
+  **IP Address**
+  
+  Server IP address (e.g., `192.168.10.10`).
+</ParamField>
+
+<ParamField path="-p" type="string" required>
+  **Port**
+  
+  Server port number (e.g., `27015`).
+</ParamField>
+
+<ParamField path="-o" type="string" required>
+  **Update Command**
+  
+  Complete command-line to execute for the update. Can be a SteamCMD command or custom script.
+</ParamField>
+
+<ParamField path="-P" type="string">
+  **Server PID File**
+  
+  Server PID filename (if the server maintains its own PID file).
+</ParamField>
+
+<ParamField path="-c" type="string">
+  **Callback URL**
+  
+  URL to notify about update status. Receives `status=updating`, `status=complete`, or `status=failed` callbacks.
+</ParamField>
+
+<ParamField path="-g" type="string">
+  **Steam Game ID**
+  
+  Steam App ID for SteamCMD updates (e.g., `232330` for Counter-Strike: Source).
+</ParamField>
+
+<ParamField path="-d" type="string">
+  **Steam Login User**
+  
+  Steam username for authentication. Use `anonymous` for games that support anonymous downloads.
+</ParamField>
+
+<ParamField path="-e" type="string">
+  **Steam Login Password**
+  
+  Steam account password (required if not using anonymous login).
+</ParamField>
+
+<ParamField path="-f" type="string">
+  **Steam Guard Code**
+  
+  Steam Guard authentication code (required if Steam Guard is enabled on the account).
+</ParamField>
+
+## Update Process Flow
+
+<Steps>
+  <Step title="Validation">
+    Validates that all required parameters (`-u`, `-i`, `-p`, `-o`) are provided.
+  </Step>
+  
+  <Step title="Stop Server">
+    Automatically stops the running server by calling:
+    
+    ```bash
+    ~/scripts/Stop -u {username} -i {ip} -p {port}
+    ```
+    
+    <Note>
+      The server **must** be stopped before updating to prevent file corruption.
+    </Note>
+  </Step>
+  
+  <Step title="Update Callback">
+    If a callback URL is provided, sends a status update:
+    
+    ```
+    {callback_url}&do=createsrv_status&status=updating
+    ```
+  </Step>
+  
+  <Step title="Change Directory">
+    Changes to the server directory:
+    
+    ```bash
+    cd ~/users/{username}/{ip}.{port}
+    ```
+  </Step>
+  
+  <Step title="Execute Update">
+    Runs the update command. For SteamCMD updates, sources the `SteamCMDFunctions` script and calls `steamcmd_update`.
+  </Step>
+  
+  <Step title="Monitor Progress">
+    Monitors the update process by checking if the process ID exists. Continues checking every 5 seconds.
+  </Step>
+  
+  <Step title="Completion Callback">
+    When the update completes successfully:
+    
+    ```
+    {callback_url}&do=createsrv_status&status=complete
+    ```
+    
+    Or on failure:
+    
+    ```
+    {callback_url}&do=createsrv_status&status=failed
+    ```
+  </Step>
+</Steps>
+
+## SteamCMD Integration
+
+GamePanelX V3 includes comprehensive SteamCMD support through the `SteamCMDFunctions` script.
+
+### SteamCMD Update Function
+
+The `steamcmd_update()` function handles:
+
+1. **SteamCMD Installation**
+   - Downloads SteamCMD from Valve's CDN
+   - Extracts and sets up the tool
+   - Handles missing dependencies (like `libstdc++.so.6`)
+
+2. **Authentication**
+   - Anonymous login support
+   - Steam account authentication
+   - Steam Guard code handling
+
+3. **Game Installation/Update**
+   - Forces installation directory
+   - Validates game files with `-validate` flag
+   - Uses GNU Screen for console access (if available)
+
+### Steam Authentication
+
+<CodeGroup>
+
+```bash Anonymous Login
+# Most Source games support anonymous downloads
+./UpdateServer -u user123 -i 192.168.10.10 -p 27015 \
+  -g 232330 \
+  -d anonymous \
+  -o './steam -command update ...'
+```
+
+```bash Steam Account Login
+# Some games require a valid Steam account
+./UpdateServer -u user123 -i 192.168.10.10 -p 27015 \
+  -g 740 \
+  -d mysteamuser \
+  -e mypassword \
+  -o './steam -command update ...'
+```
+
+```bash With Steam Guard
+# If Steam Guard is enabled
+./UpdateServer -u user123 -i 192.168.10.10 -p 27015 \
+  -g 740 \
+  -d mysteamuser \
+  -e mypassword \
+  -f ABC123 \
+  -o './steam -command update ...'
+```
+
+</CodeGroup>
+
+### Common Steam App IDs
+
+| Game | App ID |
+|------|--------|
+| Counter-Strike: Source | 232330 |
+| Counter-Strike: Global Offensive | 740 |
+| Team Fortress 2 | 232250 |
+| Left 4 Dead 2 | 222860 |
+| Garry's Mod | 4020 |
+| Half-Life 2: Deathmatch | 320 |
+| ARK: Survival Evolved | 376030 |
+| Rust | 258550 |
+
+<Note>
+  For a complete list of Steam App IDs, visit the [SteamDB Apps page](https://steamdb.info/apps/).
+</Note>
+
+## Update Process Details
+
+### SteamCMD Download and Setup
+
+The update process automatically:
+
+1. Downloads SteamCMD:
+   ```bash
+   wget -q "http://media.steampowered.com/client/steamcmd_linux.tar.gz"
+   ```
+
+2. Extracts and prepares:
+   ```bash
+   tar -zxf steamcmd_linux.tar.gz
+   chmod u+x ./steamcmd.sh
+   ```
+
+3. Sets up library paths:
+   ```bash
+   export LD_LIBRARY_PATH=linux32/
+   ```
+
+### Update Script Generation
+
+A temporary update script is created (`.gpxsteamupdate.txt`) with commands like:
+
+```
+login anonymous
+force_install_dir /full/path/to/server/{game_id}
+app_update {game_id} -validate
+quit
+```
+
+Or for authenticated logins:
+
+```
+login {username} {password}
+force_install_dir /full/path/to/server/{game_id}
+app_update {game_id}
+quit
+```
+
+### GNU Screen for Updates
+
+When GNU Screen is available, updates run in a screen session for console access:
+
+```bash
+screen -d -m -S "{ip}.{port}" ./.gpxsteam.sh
+```
+
+To view update progress:
+```bash
+screen -r {ip}.{port}
+```
+
+## Process Tracking
+
+The update script tracks processes using:
+
+| File | Purpose |
+|------|--------|
+| `.gpxupdatepid` | Main update process PID |
+| `.gpxscreen.pid` | GNU Screen session PID (if used) |
+| `.gpxsteam.pid` | SteamCMD process PID |
+
+## Status Callbacks
+
+When a callback URL is provided with `-c`, the script sends HTTP requests at key points:
+
+| Status | When Triggered |
+|--------|----------------|
+| `updating` | Update process has started |
+| `complete` | Update finished successfully |
+| `failed` | Update failed (no PID, process died unexpectedly) |
+
+Callback format:
+```
+{callback_url}&do=createsrv_status&status={updating|complete|failed}
+```
+
+## Logging
+
+Update operations are logged to multiple locations:
+
+- **Server Log**: `~/logs/servers.log` - Main operations and status
+- **Steam Log**: `~/logs/steam.log` - SteamCMD-specific operations
+- **Update Log**: `~/tmp/steam_{template_id}.log` - Detailed SteamCMD output
+
+### Log Entry Examples
+
+```
+2026-03-05 10:15:23 hostname Update: Updating server 192.168.10.10.27015 for user user123, in dir ~/users/user123/192.168.10.10.27015 ...
+2026-03-05 10:15:24 hostname Update: Starting on IP: 192.168.10.10, port: 27015, Screen PID: 12345, PID: 12346
+2026-03-05 10:25:45 hostname Update: Success: Update completed.
+2026-03-05 10:25:45 hostname Update: Server update completed on 192.168.10.10.27015 for user user123.
+```
+
+## Examples
+
+<CodeGroup>
+
+```bash CS:S Anonymous Update
+# Update Counter-Strike: Source (anonymous)
+./UpdateServer \
+  -u player1 \
+  -i 192.168.1.100 \
+  -p 27015 \
+  -g 232330 \
+  -d anonymous \
+  -c "https://panel.example.com/callback.php?id=123" \
+  -o './steamcmd.sh +runscript update.txt'
+```
+
+```bash CS:GO with Steam Account
+# Update CS:GO with authenticated account
+./UpdateServer \
+  -u player1 \
+  -i 192.168.1.100 \
+  -p 27015 \
+  -g 740 \
+  -d mysteamuser \
+  -e mypassword \
+  -c "https://panel.example.com/callback.php?id=124" \
+  -o './steamcmd.sh +runscript update.txt'
+```
+
+```bash With Steam Guard
+# Update with Steam Guard code
+./UpdateServer \
+  -u player1 \
+  -i 192.168.1.100 \
+  -p 27015 \
+  -g 740 \
+  -d mysteamuser \
+  -e mypassword \
+  -f X9Y2Z3 \
+  -o './steamcmd.sh +runscript update.txt'
+```
+
+```bash Custom Update Script
+# Use a custom update script
+./UpdateServer \
+  -u player1 \
+  -i 192.168.1.100 \
+  -p 25565 \
+  -o './custom_minecraft_updater.sh' \
+  -c "https://panel.example.com/callback.php?id=125"
+```
+
+</CodeGroup>
+
+## Error Handling
+
+<Warning>
+  **Common Issues:**
+  
+  - **Missing libraries**: SteamCMD requires 32-bit libraries on 64-bit systems
+  - **Steam Guard**: Must provide valid code with `-f` if Steam Guard is enabled
+  - **Invalid credentials**: Check username/password for authenticated downloads
+  - **No PID**: Update process failed to start - check command syntax
+  - **Disk space**: Ensure sufficient space for game files
+</Warning>
+
+### SteamCMD-Specific Errors
+
+The script detects and handles:
+
+1. **Missing `GLIBCXX_3.4.10`**:
+   - Automatically downloads `libstdc++.so.6` from GamePanelX CDN
+   - Sets `LD_LIBRARY_PATH` appropriately
+
+2. **Steam Guard Required**:
+   ```
+   SteamCMDInstall: This Steam account has Steam Guard active. 
+   Enter the Steam Guard code on the Settings page and try again.
+   ```
+
+3. **Invalid Password**:
+   ```
+   SteamCMDInstall: Bad password for this Steam account. 
+   Please check the Steam password in Settings and try again.
+   ```
+
+## Manual Server Restart
+
+<Note>
+  The UpdateServer script does **not** automatically restart the server after updating. You must manually restart it:
+  
+  ```bash
+  ~/scripts/Restart -u user123 -i 192.168.10.10 -p 27015 -o '{command}'
+  ```
+</Note>
+
+See [Starting, Stopping, Restarting Servers](/servers/starting-stopping) for restart options.
+
+## Best Practices
+
+1. **Always Use Callbacks**: Implement callback URLs to track update progress
+2. **Test Authentication**: Verify Steam credentials before running updates
+3. **Monitor Logs**: Check `~/logs/servers.log` and `~/logs/steam.log` for issues
+4. **Disk Space**: Ensure adequate free space before starting large updates
+5. **Off-Peak Updates**: Schedule updates during low-traffic periods
+6. **Backup First**: Consider backing up server files before major updates
+7. **Anonymous When Possible**: Use anonymous login for games that support it
+
+## Related Scripts
+
+- [Creating Servers](/servers/creating-servers) - Initial server deployment
+- [Starting & Stopping Servers](/servers/starting-stopping) - Restarting after updates
+- [Working with Templates](/servers/templates) - Creating templates from updated servers

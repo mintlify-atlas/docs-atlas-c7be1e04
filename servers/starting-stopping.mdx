@@ -1,0 +1,399 @@
+---
+title: 'Starting, Stopping, & Restarting'
+description: 'Manage the lifecycle of game servers with start, stop, and restart operations'
+icon: 'power-off'
+---
+
+## Overview
+
+GamePanelX V3 provides two core scripts for managing server lifecycle:
+- **Restart** - Starts or restarts a server
+- **Stop** - Stops a running server
+
+Both scripts use GNU Screen for console access and support advanced features like CPU pinning and process monitoring.
+
+## Restarting Servers
+
+The `Restart` script is located at `~/_SERVERS/scripts/Restart` and handles both starting and restarting servers.
+
+### Basic Usage
+
+```bash
+./Restart -u user123 -i 192.168.10.10 -p 27015 \
+  -w orangebox \
+  -o './srcds_run -game cstrike +ip 192.168.10.10 -port 27015 +map de_dust2 +maxplayers 12'
+```
+
+### Command-Line Parameters
+
+<ParamField path="-u" type="string" required>
+  **Username**
+  
+  Client's GPX username for the server account.
+</ParamField>
+
+<ParamField path="-i" type="string" required>
+  **IP Address**
+  
+  Server IP address (e.g., `192.168.10.10`).
+</ParamField>
+
+<ParamField path="-p" type="string" required>
+  **Port**
+  
+  Server port number (e.g., `27015`).
+</ParamField>
+
+<ParamField path="-o" type="string" required>
+  **Command Line**
+  
+  Complete command-line to execute. Must be provided in quotes if it contains spaces.
+  
+  Example: `'./srcds_run -game cstrike +ip 192.168.10.10 -port 27015 +map de_dust2'`
+</ParamField>
+
+<ParamField path="-P" type="string">
+  **PID File**
+  
+  Server PID filename (optional). Use local paths only, such as `some/dir/run.pid`, not absolute paths.
+</ParamField>
+
+<ParamField path="-w" type="string">
+  **Working Directory**
+  
+  Server working directory to CD into before startup. Use local paths only (relative to server directory).
+</ParamField>
+
+<ParamField path="-s" type="string">
+  **Unsuspend Server**
+  
+  Set to `yes` to unsuspend a suspended server before starting.
+</ParamField>
+
+<ParamField path="-c" type="string">
+  **Taskset CPU**
+  
+  CPU number/core to pin the server process to using `taskset` (optional).
+  
+  Example: `-c 0` pins to CPU core 0, `-c 0-3` pins to cores 0 through 3.
+</ParamField>
+
+<ParamField path="-l" type="string">
+  **GPX Logging**
+  
+  Enable GPX logging features (internal use).
+</ParamField>
+
+## Restart Process Flow
+
+<Steps>
+  <Step title="Validation">
+    Validates required parameters and checks if the server directory exists at `~/accounts/{username}/{ip}.{port}`.
+  </Step>
+  
+  <Step title="Unsuspend (Optional)">
+    If `-s yes` is specified and a suspended directory exists at `~/accounts/{username}/.{ip}.{port}`, it's moved back to the active location.
+  </Step>
+  
+  <Step title="Stop Running Server">
+    If a server is currently running (checked via `.gpxpid` file), calls the `Stop` script to terminate it cleanly.
+  </Step>
+  
+  <Step title="Change Directory">
+    Changes to the working directory if `-w` is specified, otherwise uses the server root directory.
+  </Step>
+  
+  <Step title="Start Server">
+    Launches the server using GNU Screen (if available) or as a background process:
+    
+    **With GNU Screen:**
+    ```bash
+    screen -d -m -S "{ip}.{port}" {command_line}
+    ```
+    
+    **Without GNU Screen:**
+    ```bash
+    {command_line} 2>&1 > .gpxsrv.log &
+    ```
+  </Step>
+  
+  <Step title="PID Tracking">
+    Saves the process ID to `.gpxpid` and optionally copies the server's own PID file if `-P` is specified.
+  </Step>
+  
+  <Step title="Monitoring Loop">
+    Forks a monitoring loop that checks every 3 seconds if the server has crashed and automatically restarts it.
+  </Step>
+</Steps>
+
+## Stopping Servers
+
+The `Stop` script is located at `~/_SERVERS/scripts/Stop` and handles graceful server shutdown.
+
+### Basic Usage
+
+```bash
+./Stop -u user123 -i 192.168.10.10 -p 27015
+```
+
+### Command-Line Parameters
+
+<ParamField path="-u" type="string" required>
+  **Username**
+  
+  Client's GPX username for the server account.
+</ParamField>
+
+<ParamField path="-i" type="string" required>
+  **IP Address**
+  
+  Server IP address.
+</ParamField>
+
+<ParamField path="-p" type="string" required>
+  **Port**
+  
+  Server port number.
+</ParamField>
+
+<ParamField path="-s" type="string">
+  **Suspend Server**
+  
+  Set to `yes` to suspend the server (moves directory to hidden location) instead of just stopping it.
+</ParamField>
+
+<ParamField path="-r" type="string">
+  **Restart PID**
+  
+  PID of the "Restart" script (internal use). Used when Restart calls Stop to avoid killing itself.
+</ParamField>
+
+<ParamField path="-w" type="string">
+  **Working Directory**
+  
+  Server working directory (internal use).
+</ParamField>
+
+<ParamField path="-P" type="string">
+  **Server PID File**
+  
+  Path to the server's own PID file, if it maintains one.
+</ParamField>
+
+<ParamField path="-d" type="string">
+  **Debug Mode**
+  
+  Enable debug output for troubleshooting.
+</ParamField>
+
+## Stop Process Flow
+
+<Steps>
+  <Step title="Validation">
+    Validates required parameters and checks if the server directory exists.
+  </Step>
+  
+  <Step title="Kill Restart Script">
+    Terminates the monitoring loop from the Restart script (if running) by reading `.gpxrespid`.
+  </Step>
+  
+  <Step title="Kill GNU Screen">
+    If the server is running in GNU Screen, quits the screen session:
+    
+    ```bash
+    screen -d -S "{ip}.{port}" -X quit
+    ```
+  </Step>
+  
+  <Step title="Kill Server Processes">
+    Terminates all server processes by:
+    1. Killing the main PID from `.gpxpid`
+    2. Killing child processes
+    3. Killing any processes matching the IP and port (fallback)
+  </Step>
+  
+  <Step title="Kill Update Processes">
+    If an update is in progress (`.gpxupdatepid` exists), terminates all update-related processes.
+  </Step>
+  
+  <Step title="Clean Up PID Files">
+    Removes `.gpxpid`, `.gpxrespid`, and `.gpxscreen.pid` files.
+  </Step>
+  
+  <Step title="Suspend (Optional)">
+    If `-s yes` is specified, moves the server directory to a hidden location:
+    
+    ```bash
+    mv ~/accounts/{username}/{ip}.{port} ~/accounts/{username}/.{ip}.{port}
+    ```
+  </Step>
+</Steps>
+
+## Process Tracking
+
+GamePanelX uses several PID files to track running processes:
+
+| File | Purpose |
+|------|--------|
+| `.gpxpid` | Main server process ID |
+| `.gpxrespid` | Restart script monitoring loop PID |
+| `.gpxscreen.pid` | GNU Screen session PID |
+| `.gpxupdatepid` | Server update process PID |
+
+## GNU Screen Support
+
+<Note>
+  GNU Screen is **highly recommended** for production use. It enables:
+  - Interactive console access
+  - Server output viewing
+  - Command injection to running servers
+</Note>
+
+The Restart script automatically detects and uses GNU Screen if available. It searches for screen in:
+- `/usr/bin/screen`
+- `/usr/sbin/screen`
+- `/sbin/screen`
+- `/usr/local/bin/screen`
+- `/usr/local/sbin/screen`
+
+<Warning>
+  If GNU Screen is not found, the script will still start servers but console access will be limited. Output is redirected to `.gpxsrv.log`.
+</Warning>
+
+### Accessing Server Console
+
+To attach to a running server's console:
+
+```bash
+screen -r {ip}.{port}
+```
+
+To detach without stopping the server:
+```
+Ctrl+A, then D
+```
+
+## CPU Pinning with Taskset
+
+Pin a server to specific CPU cores for performance optimization:
+
+```bash
+./Restart -u user123 -i 192.168.10.10 -p 27015 \
+  -c 0-3 \
+  -o './srcds_run -game cstrike +ip 192.168.10.10 -port 27015'
+```
+
+This pins the server to CPU cores 0 through 3.
+
+<Warning>
+  The `taskset` command must be available on the system. The script will exit with an error if taskset is specified but not installed.
+</Warning>
+
+## Automatic Restart on Crash
+
+The Restart script includes built-in crash detection and automatic recovery:
+
+1. After starting a server, the script forks a monitoring loop
+2. The loop checks every 3 seconds if the server process is still running
+3. If the server crashes, it's automatically restarted with the same parameters
+4. This continues until the Stop script is called
+
+The monitoring loop PID is saved to `.gpxrespid`.
+
+## Examples
+
+<CodeGroup>
+
+```bash Basic Start
+# Start a Counter-Strike: Source server
+./Restart -u player1 -i 192.168.1.100 -p 27015 \
+  -w orangebox \
+  -o './srcds_run -game cstrike -ip 192.168.1.100 -port 27015 +map de_dust2'
+```
+
+```bash With CPU Pinning
+# Start with CPU pinning to cores 0-3
+./Restart -u player1 -i 192.168.1.100 -p 27015 \
+  -c 0-3 \
+  -o './srcds_run -game cstrike -ip 192.168.1.100 -port 27015 +map de_dust2'
+```
+
+```bash Unsuspend and Start
+# Unsuspend a suspended server and start it
+./Restart -u player1 -i 192.168.1.100 -p 27015 \
+  -s yes \
+  -o './srcds_run -game cstrike -ip 192.168.1.100 -port 27015 +map de_dust2'
+```
+
+```bash Stop Server
+# Stop a running server
+./Stop -u player1 -i 192.168.1.100 -p 27015
+```
+
+```bash Suspend Server
+# Stop and suspend a server
+./Stop -u player1 -i 192.168.1.100 -p 27015 -s yes
+```
+
+```bash With Custom PID File
+# Start a server that creates its own PID file
+./Restart -u player1 -i 192.168.1.100 -p 25565 \
+  -P minecraft.pid \
+  -o 'java -jar minecraft_server.jar nogui'
+```
+
+</CodeGroup>
+
+## Suspending Servers
+
+Suspension allows you to temporarily disable a server without deleting it:
+
+```bash
+# Suspend a server
+./Stop -u user123 -i 192.168.10.10 -p 27015 -s yes
+```
+
+This moves the directory from:
+```
+~/accounts/{username}/{ip}.{port}
+```
+
+To:
+```
+~/accounts/{username}/.{ip}.{port}
+```
+
+To unsuspend and start:
+```bash
+./Restart -u user123 -i 192.168.10.10 -p 27015 -s yes -o '{command}'
+```
+
+## Error Handling
+
+<Warning>
+  **Common Issues:**
+  
+  - **Directory not found**: Server directory doesn't exist at expected location
+  - **Working directory error**: Specified `-w` path doesn't exist within server directory
+  - **No GNU Screen**: Warning logged but server still starts (without console access)
+  - **Screen startup failure**: Check command line syntax and permissions
+</Warning>
+
+<Note>
+  All operations are logged to `~/logs/servers.log` with timestamps and hostnames.
+</Note>
+
+## Best Practices
+
+1. **Always Use Screen**: Install GNU Screen for better server management
+2. **Test Command Lines**: Validate command lines manually before using in scripts
+3. **Monitor Logs**: Check `~/logs/servers.log` for detailed status information
+4. **Use Working Directories**: Specify `-w` when servers need to run from subdirectories
+5. **Graceful Stops**: Use the Stop script instead of killing processes manually
+6. **CPU Pinning**: Use `-c` flag for performance-critical servers on multi-core systems
+
+## Related Scripts
+
+- [Creating Servers](/servers/creating-servers) - Initial server creation and deployment
+- [Updating Servers](/servers/updating-servers) - Updating game server files
+- [Working with Templates](/servers/templates) - Template management

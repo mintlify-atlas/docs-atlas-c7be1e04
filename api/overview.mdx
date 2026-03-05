@@ -1,0 +1,113 @@
+---
+title: 'API Overview'
+description: 'Getting started with the GamePanelX V3 REST API'
+icon: 'code'
+---
+
+## Introduction
+
+The GamePanelX V3 API provides a RESTful interface for managing game servers and users programmatically. You can use the API to automate server provisioning, manage users, and control server operations.
+
+## Base URL
+
+The API is accessible at:
+
+```
+https://your-gamepanelx-domain.com/api/api.php
+```
+
+## API Structure
+
+The GamePanelX API uses a class-based structure with the following components:
+
+- **class**: The resource type you want to interact with (`servers` or `users`)
+- **action**: The operation you want to perform (`create`, `delete`, `restart`, etc.)
+- **key**: Your API authentication key
+
+## Available Resources
+
+The API currently supports two main resource classes:
+
+<CardGroup cols={2}>
+  <Card title="Servers API" icon="server" href="/api/servers">
+    Create, manage, and control game servers
+  </Card>
+  <Card title="Users API" icon="users" href="/api/users">
+    Create, update, and delete user accounts
+  </Card>
+</CardGroup>
+
+## Request Methods
+
+The API accepts both **GET** and **POST** requests. For security reasons, POST is recommended for all operations.
+
+<CodeGroup>
+```bash GET Request
+curl "https://your-domain.com/api/api.php?class=servers&action=restart&key=YOUR_API_KEY&id=123"
+```
+
+```bash POST Request
+curl -X POST https://your-domain.com/api/api.php \
+  -d "class=servers" \
+  -d "action=restart" \
+  -d "key=YOUR_API_KEY" \
+  -d "id=123"
+```
+</CodeGroup>
+
+## Response Format
+
+API responses are returned as plain text messages:
+
+- **Success**: Returns `success` or a success message
+- **Error**: Returns an error message describing the issue
+
+<Note>
+The API uses simple text responses rather than JSON. Parse the response text to determine success or failure.
+</Note>
+
+## Error Handling
+
+Common error responses include:
+
+| Error Message | Cause |
+|--------------|-------|
+| `No API key specified (&key=)` | Missing API key parameter |
+| `Invalid API key specified!` | Incorrect API key |
+| `No class given (&class=)` | Missing class parameter |
+| `Invalid class given` | Invalid class name (must be `servers` or `users`) |
+| `No action (&action=) given` | Missing action parameter |
+| `Unknown API action` | Invalid action for the specified class |
+
+## Rate Limiting
+
+<Warning>
+There are no built-in rate limits in the API. Implement your own rate limiting on the client side to avoid overloading your GamePanelX instance.
+</Warning>
+
+## Quick Start Example
+
+Here's a simple example to get you started:
+
+```bash
+# Create a new game server
+curl -X POST https://your-domain.com/api/api.php \
+  -d "class=servers" \
+  -d "action=create" \
+  -d "key=YOUR_API_KEY" \
+  -d "username=john_doe" \
+  -d "game=csgo" \
+  -d "slots=32" \
+  -d "port=27015"
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/api/authentication">
+    Learn how to obtain and use your API key
+  </Card>
+  <Card title="Server Endpoints" icon="server" href="/api/servers">
+    Explore server management endpoints
+  </Card>
+</CardGroup>

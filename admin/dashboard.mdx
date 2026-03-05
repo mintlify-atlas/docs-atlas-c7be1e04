@@ -1,0 +1,108 @@
+---
+title: 'Admin Dashboard'
+description: 'Overview of the GamePanelX V3 administration dashboard'
+icon: 'gauge'
+---
+
+The admin dashboard is the central hub for managing your GamePanelX V3 control panel. It provides quick access to all administrative functions and displays the system setup status.
+
+## Dashboard Overview
+
+When you log into the admin panel, the dashboard displays a set of icon-based shortcuts to key management areas:
+
+<CardGroup cols={2}>
+  <Card title="Servers" icon="server">
+    Manage all game servers across your network
+  </Card>
+  <Card title="Accounts" icon="users">
+    Create and manage user accounts
+  </Card>
+  <Card title="Game Setups" icon="gamepad">
+    Configure available games and templates
+  </Card>
+  <Card title="Settings" icon="gear">
+    System-wide configuration options
+  </Card>
+  <Card title="Cloud Games" icon="cloud">
+    Access GamePanelX Cloud Games repository
+  </Card>
+  <Card title="Network" icon="network-wired">
+    Manage local and remote network servers
+  </Card>
+  <Card title="Plugins" icon="plug">
+    Extend functionality with plugins
+  </Card>
+  <Card title="Admins" icon="user-shield">
+    Manage administrator accounts
+  </Card>
+</CardGroup>
+
+## Setup Status Indicators
+
+The dashboard displays setup progress warnings to guide new installations through the initial configuration:
+
+<Steps>
+  <Step title="Network Configuration">
+    Add at least one network server (local or remote) to host game servers.
+    
+    <Info>
+    The system will display: "Network: Add at least one network server to get started."
+    </Info>
+  </Step>
+  
+  <Step title="User Accounts">
+    Create user accounts who will manage game servers.
+    
+    <Info>
+    The system prompts: "Accounts: Create at least one user account."
+    </Info>
+  </Step>
+  
+  <Step title="Game Templates">
+    Install at least one game template to make games available for deployment.
+    
+    <Info>
+    You'll see: "Templates: Install at least one game template."
+    </Info>
+  </Step>
+  
+  <Step title="Game Servers">
+    Once network, users, and templates are configured, you can create game servers.
+    
+    <Info>
+    After completing previous steps: "Servers: You can now create game servers."
+    </Info>
+  </Step>
+</Steps>
+
+## Quick Actions
+
+Click any dashboard icon to navigate directly to that management area. Each section provides specialized tools for managing that aspect of your GamePanelX installation.
+
+## System Updates
+
+The dashboard automatically checks for system updates on load. If updates are available, you'll receive a notification with instructions on how to proceed.
+
+<Note>
+The dashboard uses AJAX to load management sections dynamically without full page refreshes, providing a smooth administrative experience.
+</Note>
+
+## Debug Mode
+
+When debug mode is enabled in `configuration.php` (GPXDEBUG = true), the dashboard displays additional diagnostic information:
+
+- Current GPX version
+- Document root path
+- Most recent MySQL errors
+
+<Warning>
+Debug mode should only be enabled during development or troubleshooting, never in production environments.
+</Warning>
+
+## Next Steps
+
+After familiarizing yourself with the dashboard:
+
+- [Configure network servers](/admin/network-configuration)
+- [Set up game templates](/admin/templates)
+- [Manage system settings](/admin/settings)

@@ -1,0 +1,269 @@
+---
+title: Managing Servers
+description: Control and configure your game servers from the client portal
+---
+
+The client portal provides comprehensive server management capabilities, allowing you to control, monitor, and configure your game servers through an intuitive interface.
+
+## Accessing Server Management
+
+To manage a server:
+
+<Steps>
+  <Step title="Navigate to Servers">
+    From the home dashboard, click **Game Servers** or **Voice Servers**
+  </Step>
+  <Step title="Select a Server">
+    Click anywhere on the server row in the table to open the management interface
+  </Step>
+  <Step title="Use Management Tabs">
+    Navigate between Info, Settings, Files, and Startup tabs
+  </Step>
+</Steps>
+
+## Info Tab - Server Information
+
+The Info tab displays real-time server status and control options.
+
+### Control Buttons
+
+Three primary control buttons are available at the top:
+
+<CardGroup cols={3}>
+  <Card title="Restart" icon="arrows-rotate">
+    Stop and restart the server process
+  </Card>
+  <Card title="Stop" icon="stop">
+    Shut down the server completely
+  </Card>
+  <Card title="Update" icon="download">
+    Run the game update command (if configured)
+  </Card>
+</CardGroup>
+
+<Note>
+The Update button only appears if an update command is configured for your server type.
+</Note>
+
+### Server Status Information
+
+The Info tab displays:
+
+- **Status**: Online, Offline, Updating, Installing, or Failed
+- **Map**: Current map being played (when online)
+- **Hostname**: Server name as it appears in-game
+- **Players**: Current players / Maximum players
+- **Connect Address**: IP:Port for connecting to the server
+- **Startup Command**: The command line used to start the server
+
+### System Information (Admin Only)
+
+If you have admin permissions, additional system info is displayed:
+
+- **CPU Usage**: Percentage of CPU resources used
+- **Memory Usage**: Percentage of RAM consumed
+- **Process IDs**: Restart PID, Server PID, and Child PIDs
+
+<Tip>
+System information refreshes automatically when you open the Info tab to provide current resource usage.
+</Tip>
+
+## Settings Tab - Server Configuration
+
+The Settings tab allows you to modify server parameters.
+
+### Basic Settings
+
+```text
+Description      - Custom description for identifying the server
+User ID          - Owner of the server (admin only)
+Network Server   - Which network node hosts this server (admin only)
+Port             - Network port number
+Working Dir      - Directory where the server runs
+PID File         - Process ID file location
+```
+
+### Startup Configuration
+
+- **Startup Type**: Choose between SMP (symmetric multiprocessing) or STR (string) format
+- **Update Command**: Command to run when updating the server
+- **Command**: Full startup command with parameters
+
+### Game-Specific Settings
+
+Depending on the game type, you may see:
+
+- **Max Players**: Maximum player slots
+- **Hostname**: Server name in server browsers
+- **Map**: Starting map
+- **RCON Password**: Remote console password
+- **Server Password**: Password to join the server
+
+### Saving Changes
+
+<Steps>
+  <Step title="Modify Settings">
+    Change the values you want to update
+  </Step>
+  <Step title="Click Save">
+    Click the save button at the bottom of the form
+  </Step>
+  <Step title="Wait for Confirmation">
+    An info box will display success or error message
+  </Step>
+</Steps>
+
+<Warning>
+Changes to settings typically require a server restart to take effect. The system does not automatically restart the server after saving settings.
+</Warning>
+
+## Startup Tab - Command Line Editor
+
+The Startup tab provides a visual editor for command-line parameters.
+
+### Managing Startup Items
+
+Each startup item consists of:
+
+- **Item Name**: The parameter or flag (e.g., `-port`, `+map`)
+- **Value**: The value for that parameter (e.g., `27015`, `de_dust2`)
+- **User Editable**: Checkbox to allow client users to modify this value
+
+### Startup Item Actions
+
+<CardGroup cols={3}>
+  <Card title="Add Item" icon="plus">
+    Click "Add Item" to create a new parameter
+  </Card>
+  <Card title="Delete Item" icon="trash">
+    Click the delete icon to remove a parameter
+  </Card>
+  <Card title="Reorder Items" icon="bars">
+    Drag and drop to change parameter order
+  </Card>
+</CardGroup>
+
+### Startup Type Options
+
+- **SMP (Symmetric Multiprocessing)**: Parameters are processed in parallel
+- **STR (String)**: Parameters are concatenated as a single command string
+
+<Tip>
+The sort order of startup items determines the order parameters appear in the final command line. Some games require specific parameter ordering.
+</Tip>
+
+### Saving Startup Configuration
+
+After modifying startup items:
+
+1. Click the **Save** button at the bottom
+2. Wait for the success confirmation
+3. Restart the server for changes to take effect
+
+## Server Operations Workflow
+
+### Restarting a Server
+
+<Steps>
+  <Step title="Open Info Tab">
+    Navigate to the server and open the Info tab
+  </Step>
+  <Step title="Click Restart">
+    Click the restart button (circular arrows icon)
+  </Step>
+  <Step title="Wait for Completion">
+    The info box shows "Restarting..." then confirms success
+  </Step>
+  <Step title="Status Refresh">
+    The server status automatically refreshes after 3 seconds
+  </Step>
+</Steps>
+
+### Stopping a Server
+
+<Steps>
+  <Step title="Open Info Tab">
+    Navigate to the server's Info tab
+  </Step>
+  <Step title="Click Stop">
+    Click the stop button (square icon)
+  </Step>
+  <Step title="Confirmation">
+    Wait for "Stopping..." message and success confirmation
+  </Step>
+</Steps>
+
+<Note>
+Stopped servers must be manually restarted. They will not automatically start back up.
+</Note>
+
+### Updating a Server
+
+For games that support automatic updates:
+
+<Steps>
+  <Step title="Click Update Button">
+    Click the update icon on the Info tab
+  </Step>
+  <Step title="Status Changes to Updating">
+    Server status changes to "Updating" (blue text)
+  </Step>
+  <Step title="Monitor Progress">
+    The info box shows "Starting update..."
+  </Step>
+  <Step title="Wait for Completion">
+    Update time varies by game size and connection speed
+  </Step>
+</Steps>
+
+<Warning>
+While a server is updating, only the Stop button is available. You cannot restart or modify settings during an update.
+</Warning>
+
+## Real-Time Status Updates
+
+The server list uses multi-query functionality:
+
+- Automatically queries all servers when you load the server list
+- Uses GameQ protocol to check online/offline status
+- Updates status indicators without manual refresh
+- Queries up to 30 servers simultaneously
+- Results appear as each server responds (non-blocking)
+
+### Status Query Details
+
+```javascript
+// Status appears as:
+Loading...     → Initial state while querying
+Online         → Server responding to queries (green)
+Offline        → No response from server (red)
+Installing     → Installation in progress (blue)
+Updating       → Update running (blue)
+Failed         → Startup/install failed (red)
+```
+
+## Permissions and Access Control
+
+Client users can only see and manage servers they own:
+
+- Servers are filtered by user ID automatically
+- Admin-created servers appear if assigned to your account
+- You cannot see other users' servers
+- Permission flags control access to specific tabs:
+  - `perm_startup`: Can access Startup tab
+  - `perm_startup_see`: Can view startup command on Info tab
+
+<Tip>
+If you need access to additional features or tabs, contact your administrator to update your user permissions.
+</Tip>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="File Management" icon="folder" href="/client/file-management">
+    Learn to manage server files and configurations
+  </Card>
+  <Card title="Console Access" icon="terminal" href="/client/console-access">
+    Execute commands and view server output
+  </Card>
+</CardGroup>

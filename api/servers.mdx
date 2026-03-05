@@ -1,0 +1,541 @@
+---
+title: 'Server API Endpoints'
+description: 'Create and manage game servers via the GamePanelX API'
+icon: 'server'
+---
+
+## Overview
+
+The Servers API allows you to programmatically create, manage, and control game servers. All server operations use `class=servers` in the API request.
+
+## Available Actions
+
+- `create` / `createserver` - Create a new game server
+- `delete` / `terminate` / `terminateserver` - Delete a game server
+- `restart` - Restart a game server
+- `stop` - Stop a game server
+- `suspend` / `unsuspend` - Suspend or unsuspend a server (not yet implemented)
+
+---
+
+## Create Server
+
+Creates a new game server instance. If the specified username doesn't exist, a new user account will be automatically created.
+
+<Note>
+When creating a server for a new user, the system waits 4 seconds after user creation to allow the remote server to create the system user account.
+</Note>
+
+### Endpoint
+
+```
+POST /api/api.php?class=servers&action=create
+```
+
+### Parameters
+
+<ParamField path="key" type="string" required>
+  Your API authentication key
+</ParamField>
+
+<ParamField path="class" type="string" required>
+  Must be `servers`
+</ParamField>
+
+<ParamField path="action" type="string" required>
+  Must be `create` or `createserver`
+</ParamField>
+
+<ParamField path="username" type="string" required>
+  Username for the server owner. If the user doesn't exist, a new account will be created.
+</ParamField>
+
+<ParamField path="game" type="string" required>
+  Internal name of the game (e.g., `csgo`, `tf2`, `minecraft`)
+</ParamField>
+
+<ParamField path="slots" type="integer" required>
+  Number of player slots for the server
+</ParamField>
+
+<ParamField path="port" type="integer" optional>
+  Preferred port number for the server. If not specified or unavailable, an available port will be assigned automatically.
+</ParamField>
+
+<ParamField path="password" type="string" optional>
+  Password for the user account (required if creating a new user)
+</ParamField>
+
+<ParamField path="email" type="string" optional>
+  Email address for the user account (required if creating a new user)
+</ParamField>
+
+<ParamField path="first_name" type="string" optional>
+  First name of the user (required if creating a new user)
+</ParamField>
+
+<ParamField path="last_name" type="string" optional>
+  Last name of the user (required if creating a new user)
+</ParamField>
+
+<ParamField path="rcon_password" type="string" optional>
+  RCON password for remote server administration
+</ParamField>
+
+<ParamField path="is_private" type="string" optional>
+  Set to `1` if the server should be private, `0` for public
+</ParamField>
+
+<ParamField path="private_password" type="string" optional>
+  Password for private server access (required if `is_private=1`)
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-domain.com/api/api.php \
+  -d "key=YOUR_API_KEY" \
+  -d "class=servers" \
+  -d "action=create" \
+  -d "username=john_doe" \
+  -d "game=csgo" \
+  -d "slots=32" \
+  -d "port=27015" \
+  -d "password=secure_password" \
+  -d "email=john@example.com" \
+  -d "first_name=John" \
+  -d "last_name=Doe" \
+  -d "rcon_password=rcon123" \
+  -d "is_private=0"
+```
+
+```python Python
+import requests
+
+data = {
+    'key': 'YOUR_API_KEY',
+    'class': 'servers',
+    'action': 'create',
+    'username': 'john_doe',
+    'game': 'csgo',
+    'slots': 32,
+    'port': 27015,
+    'password': 'secure_password',
+    'email': 'john@example.com',
+    'first_name': 'John',
+    'last_name': 'Doe',
+    'rcon_password': 'rcon123',
+    'is_private': 0
+}
+
+response = requests.post(
+    'https://your-domain.com/api/api.php',
+    data=data
+)
+
+print(response.text)
+```
+
+```php PHP
+<?php
+$data = [
+    'key' => 'YOUR_API_KEY',
+    'class' => 'servers',
+    'action' => 'create',
+    'username' => 'john_doe',
+    'game' => 'csgo',
+    'slots' => 32,
+    'port' => 27015,
+    'password' => 'secure_password',
+    'email' => 'john@example.com',
+    'first_name' => 'John',
+    'last_name' => 'Doe',
+    'rcon_password' => 'rcon123',
+    'is_private' => 0
+];
+
+$ch = curl_init('https://your-domain.com/api/api.php');
+curl_setopt($ch, CURLOPT_POST, 1);
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+echo $response;
+?>
+```
+</CodeGroup>
+
+### Response
+
+<ResponseField name="success" type="string">
+  Returns the server ID on successful creation, or an error message if creation failed
+</ResponseField>
+
+**Success Example:**
+```
+42
+```
+
+**Error Examples:**
+```
+Invalid game specified!
+```
+```
+Sorry, no available ip/port combinations available to handle this request!
+```
+```
+Failed to create user: [error message]
+```
+
+---
+
+## Delete Server
+
+Deletes (terminates) a game server permanently.
+
+<Warning>
+This action is irreversible. All server data will be permanently deleted.
+</Warning>
+
+### Endpoint
+
+```
+POST /api/api.php?class=servers&action=delete
+```
+
+### Parameters
+
+<ParamField path="key" type="string" required>
+  Your API authentication key
+</ParamField>
+
+<ParamField path="class" type="string" required>
+  Must be `servers`
+</ParamField>
+
+<ParamField path="action" type="string" required>
+  Must be `delete`, `terminate`, or `terminateserver`
+</ParamField>
+
+<ParamField path="id" type="integer" required>
+  The server ID to delete
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-domain.com/api/api.php \
+  -d "key=YOUR_API_KEY" \
+  -d "class=servers" \
+  -d "action=delete" \
+  -d "id=42"
+```
+
+```python Python
+import requests
+
+data = {
+    'key': 'YOUR_API_KEY',
+    'class': 'servers',
+    'action': 'delete',
+    'id': 42
+}
+
+response = requests.post(
+    'https://your-domain.com/api/api.php',
+    data=data
+)
+
+print(response.text)
+```
+
+```php PHP
+<?php
+$data = [
+    'key' => 'YOUR_API_KEY',
+    'class' => 'servers',
+    'action' => 'delete',
+    'id' => 42
+];
+
+$ch = curl_init('https://your-domain.com/api/api.php');
+curl_setopt($ch, CURLOPT_POST, 1);
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+echo $response;
+?>
+```
+</CodeGroup>
+
+### Response
+
+<ResponseField name="success" type="string">
+  Returns a success message or error
+</ResponseField>
+
+**Error Example:**
+```
+No server ID provided
+```
+
+---
+
+## Restart Server
+
+Restarts a running game server instance.
+
+### Endpoint
+
+```
+POST /api/api.php?class=servers&action=restart
+```
+
+### Parameters
+
+<ParamField path="key" type="string" required>
+  Your API authentication key
+</ParamField>
+
+<ParamField path="class" type="string" required>
+  Must be `servers`
+</ParamField>
+
+<ParamField path="action" type="string" required>
+  Must be `restart`
+</ParamField>
+
+<ParamField path="id" type="integer" required>
+  The server ID to restart
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-domain.com/api/api.php \
+  -d "key=YOUR_API_KEY" \
+  -d "class=servers" \
+  -d "action=restart" \
+  -d "id=42"
+```
+
+```python Python
+import requests
+
+data = {
+    'key': 'YOUR_API_KEY',
+    'class': 'servers',
+    'action': 'restart',
+    'id': 42
+}
+
+response = requests.post(
+    'https://your-domain.com/api/api.php',
+    data=data
+)
+
+print(response.text)
+```
+
+```php PHP
+<?php
+$data = [
+    'key' => 'YOUR_API_KEY',
+    'class' => 'servers',
+    'action' => 'restart',
+    'id' => 42
+];
+
+$ch = curl_init('https://your-domain.com/api/api.php');
+curl_setopt($ch, CURLOPT_POST, 1);
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+echo $response;
+?>
+```
+</CodeGroup>
+
+### Response
+
+<ResponseField name="success" type="string">
+  Returns a success message or error
+</ResponseField>
+
+**Error Example:**
+```
+No server ID provided
+```
+
+---
+
+## Stop Server
+
+Stops a running game server instance.
+
+### Endpoint
+
+```
+POST /api/api.php?class=servers&action=stop
+```
+
+### Parameters
+
+<ParamField path="key" type="string" required>
+  Your API authentication key
+</ParamField>
+
+<ParamField path="class" type="string" required>
+  Must be `servers`
+</ParamField>
+
+<ParamField path="action" type="string" required>
+  Must be `stop`
+</ParamField>
+
+<ParamField path="id" type="integer" required>
+  The server ID to stop
+</ParamField>
+
+### Example Request
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://your-domain.com/api/api.php \
+  -d "key=YOUR_API_KEY" \
+  -d "class=servers" \
+  -d "action=stop" \
+  -d "id=42"
+```
+
+```python Python
+import requests
+
+data = {
+    'key': 'YOUR_API_KEY',
+    'class': 'servers',
+    'action': 'stop',
+    'id': 42
+}
+
+response = requests.post(
+    'https://your-domain.com/api/api.php',
+    data=data
+)
+
+print(response.text)
+```
+
+```php PHP
+<?php
+$data = [
+    'key' => 'YOUR_API_KEY',
+    'class' => 'servers',
+    'action' => 'stop',
+    'id' => 42
+];
+
+$ch = curl_init('https://your-domain.com/api/api.php');
+curl_setopt($ch, CURLOPT_POST, 1);
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+echo $response;
+?>
+```
+</CodeGroup>
+
+### Response
+
+<ResponseField name="success" type="string">
+  Returns a success message or error
+</ResponseField>
+
+**Error Example:**
+```
+No server ID provided
+```
+
+---
+
+## Suspend / Unsuspend Server
+
+<Warning>
+The suspend and unsuspend actions are not yet implemented in GamePanelX V3.
+</Warning>
+
+### Endpoint
+
+```
+POST /api/api.php?class=servers&action=suspend
+```
+
+### Response
+
+```
+Suspend/UnSuspend have not been implemented yet, sorry
+```
+
+---
+
+## Common Errors
+
+| Error Message | Cause | Solution |
+|--------------|-------|----------|
+| `No server ID provided` | Missing `id` parameter | Include the server ID in your request |
+| `Invalid game specified!` | Unknown game internal name | Use a valid game name configured in GamePanelX |
+| `Sorry, no available ip/port combinations available` | No free IP/port combinations | Free up resources or add more IP addresses |
+| `Failed to create user: [error]` | User creation failed | Check the error message for details |
+
+---
+
+## Best Practices
+
+### 1. Check Server Creation Status
+
+Server creation can take time. The API will wait and return once the server is created or if an error occurs.
+
+### 2. Use Unique Usernames
+
+When creating servers with new users, ensure usernames are unique to avoid conflicts.
+
+### 3. Specify Ports When Possible
+
+If you have specific port requirements, specify the `port` parameter to avoid automatic port assignment.
+
+### 4. Store Server IDs
+
+When a server is created successfully, the API returns the server ID. Store this ID for future operations (restart, stop, delete).
+
+### 5. Handle Automatic User Creation
+
+<Note>
+When creating a server with a non-existent username, the API automatically creates the user account. Make sure to provide all required user parameters: `password`, `email`, `first_name`, and `last_name`.
+</Note>
+
+---
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="User API" icon="users" href="/api/users">
+    Manage user accounts
+  </Card>
+  <Card title="Authentication" icon="key" href="/api/authentication">
+    API authentication guide
+  </Card>
+</CardGroup>

@@ -1,0 +1,343 @@
+---
+title: 'Network Configuration'
+description: 'Managing local and remote network servers in GamePanelX V3'
+icon: 'network-wired'
+---
+
+Network servers are the physical or virtual machines that host your game servers. GamePanelX V3 supports both local servers (running on the same machine as the master) and remote servers (controlled via SSH).
+
+## Network Server Overview
+
+The Network page displays all configured network servers:
+
+| Column | Description |
+|--------|-------------|
+| **Type** | Local or Remote server |
+| **IP** | Server IP address |
+| **OS** | Operating system |
+| **Location** | Physical or logical location |
+| **Datacenter** | Datacenter or provider name |
+| **Manage** | Edit server settings |
+
+<Info>
+You must configure at least one network server before you can create game servers or templates.
+</Info>
+
+## Server Types
+
+<CardGroup cols={2}>
+  <Card title="Local Server" icon="computer">
+    The same machine where GamePanelX master is installed. No SSH connection required.
+  </Card>
+  <Card title="Remote Server" icon="server">
+    A separate machine controlled via SSH. Requires GamePanelX remote server files to be installed.
+  </Card>
+</CardGroup>
+
+## Adding a Network Server
+
+<Steps>
+  <Step title="Access Add Network Form">
+    Navigate to Network > Add Network Server
+  </Step>
+  
+  <Step title="Basic Information">
+    Enter server details:
+    
+    - **IP Address**: Server's public or private IP
+    - **Type**: Select Local or Remote Server
+    - **Location**: Physical location (e.g., "New York, USA")
+    - **OS**: Operating system (e.g., "Ubuntu 20.04 LTS")
+    - **Datacenter**: Provider or datacenter name (e.g., "DigitalOcean NYC3")
+  </Step>
+  
+  <Step title="Remote Server Configuration">
+    If Remote Server is selected, provide SSH credentials:
+    
+    - **Login User**: SSH username (must have appropriate permissions)
+    - **Login Password**: SSH password
+    - **Login Port**: SSH port (default: 22)
+  </Step>
+  
+  <Step title="Save Configuration">
+    Click "Add" to create the network server entry
+  </Step>
+</Steps>
+
+### Local Server Setup
+
+```yaml
+Type: Local Server
+IP: 192.168.1.100
+Location: On-Premises
+OS: Ubuntu 22.04 LTS
+Datacenter: Local Datacenter
+```
+
+<Note>
+Local servers do not require SSH credentials as GamePanelX executes commands directly on the local system.
+</Note>
+
+### Remote Server Setup
+
+```yaml
+Type: Remote Server
+IP: 203.0.113.50
+Location: Los Angeles, USA
+OS: Debian 11
+Datacenter: Linode LA
+Login User: gameservers
+Login Password: ********
+Login Port: 22
+```
+
+<Warning>
+**Before adding a remote server**, you must install the GamePanelX Remote Server files on the target machine. Download these from gamepanelx.com and follow the remote server installation guide.
+</Warning>
+
+## Remote Server Requirements
+
+### Prerequisites
+
+Remote servers must have:
+
+- Linux operating system (Ubuntu, Debian, CentOS, etc.)
+- SSH server running
+- GamePanelX Remote Server scripts installed
+- Screen utility installed
+- Sufficient disk space for game server files
+- Required game server dependencies
+
+### SSH User Permissions
+
+The SSH user specified must have:
+
+- Read/write permissions to the game server directory
+- Ability to execute GamePanelX remote scripts
+- Permission to create and manage screen sessions
+
+<Info>
+For security, create a dedicated user for GamePanelX operations rather than using root.
+</Info>
+
+### Installing Remote Server Files
+
+1. Download GamePanelX Remote Server package
+2. Extract to the remote server
+3. Run the installation script
+4. Configure permissions
+5. Test connectivity from the master server
+
+```bash
+# Example remote server setup
+sudo useradd -m -s /bin/bash gameservers
+sudo su - gameservers
+wget http://gamepanelx.com/remote/gpx-remote-latest.tar.gz
+tar -xzf gpx-remote-latest.tar.gz
+cd gpx-remote
+./install.sh
+```
+
+## Editing Network Servers
+
+Click any network server to modify its configuration:
+
+<Steps>
+  <Step title="Update Server Details">
+    Modify IP, location, OS, or datacenter information as needed.
+  </Step>
+  
+  <Step title="Change Server Type">
+    Convert between Local and Remote server types if required.
+  </Step>
+  
+  <Step title="Update SSH Credentials">
+    For remote servers, update login credentials:
+    
+    - Login User
+    - Login Password
+    - Login Port
+    - Home Directory path
+  </Step>
+  
+  <Step title="Save Changes">
+    Click "Save" to apply modifications.
+  </Step>
+</Steps>
+
+### Home Directory Configuration
+
+The **Home Directory** field specifies where GamePanelX stores game server files on the remote server:
+
+```bash
+/home/gameservers/  # Default location
+```
+
+Within this directory, GamePanelX creates:
+- `/templates/` - Server templates
+- `/servers/` - Active game servers
+- `/logs/` - Installation and operation logs
+
+## Network Server Security
+
+### Credential Encryption
+
+GamePanelX encrypts SSH credentials in the database using AES encryption:
+
+```sql
+AES_ENCRYPT(login_user, 'encryption_key')
+AES_ENCRYPT(login_pass, 'encryption_key')
+AES_ENCRYPT(login_port, 'encryption_key')
+```
+
+<Warning>
+The encryption key is stored in `configuration.php`. Protect this file with appropriate permissions (chmod 600) and never commit it to version control.
+</Warning>
+
+### SSH Security Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use SSH Keys" icon="key">
+    Prefer SSH key authentication over passwords when possible
+  </Card>
+  <Card title="Restrict SSH Access" icon="shield">
+    Use firewall rules to limit SSH access to trusted IPs
+  </Card>
+  <Card title="Non-Standard Port" icon="hashtag">
+    Consider using a non-standard SSH port to reduce automated attacks
+  </Card>
+  <Card title="Dedicated User" icon="user">
+    Create a dedicated user with minimal required permissions
+  </Card>
+</CardGroup>
+
+## Deleting Network Servers
+
+To remove a network server:
+
+1. Edit the network server
+2. Scroll to the Delete option
+3. Click "Click Here" to confirm deletion
+
+<Warning>
+**Before deleting a network server:**
+- Remove or migrate all game servers on that network server
+- Delete all templates associated with that network server
+- Ensure no active processes are running
+
+Deleting a network server with active game servers will cause those servers to become inaccessible.
+</Warning>
+
+## Network Server Communication
+
+GamePanelX communicates with remote servers using command wrappers:
+
+### Command Format
+
+```bash
+ssh -p [port] [user]@[ip] "GPX_Command -options"
+```
+
+### Available Remote Commands
+
+| Command | Purpose |
+|---------|----------|
+| `CreateTemplate` | Create a new server template |
+| `DeleteTemplate` | Remove a template |
+| `CreateServer` | Deploy a new game server |
+| `DeleteServer` | Remove a game server |
+| `StartServer` | Start a game server |
+| `StopServer` | Stop a game server |
+| `RestartServer` | Restart a game server |
+| `UpdateServer` | Update game server files |
+| `AutoInstall` | Automatic game installation |
+| `SteamInstall` | Legacy Steam installer |
+| `SteamCMDInstall` | SteamCMD installer |
+
+## Managing IP Addresses
+
+For network servers with multiple IP addresses, you can configure additional IPs for game server assignments:
+
+1. Navigate to Network > Manage Server
+2. Click on the "IPs" tab
+3. Add additional IP addresses
+4. Assign IPs to specific game servers
+
+<Info>
+Managing multiple IPs per network server allows better organization and resource allocation across your game server infrastructure.
+</Info>
+
+## Troubleshooting Network Servers
+
+### Cannot Connect to Remote Server
+
+<Steps>
+  <Step title="Verify SSH Access">
+    Test SSH connection manually:
+    ```bash
+    ssh -p [port] [user]@[ip]
+    ```
+  </Step>
+  
+  <Step title="Check Firewall Rules">
+    Ensure the master server can reach the remote server:
+    - SSH port (default 22) is open
+    - No firewall blocking connection
+  </Step>
+  
+  <Step title="Verify Credentials">
+    Confirm username, password, and port are correct in the network server configuration.
+  </Step>
+  
+  <Step title="Check Remote Scripts">
+    Ensure GamePanelX remote server scripts are properly installed.
+  </Step>
+</Steps>
+
+### Commands Failing on Remote Server
+
+- Verify the SSH user has correct permissions
+- Check that screen is installed: `which screen`
+- Review remote server logs for errors
+- Ensure sufficient disk space: `df -h`
+
+### Callback Issues
+
+If remote servers cannot callback to the master:
+
+- Verify the master server's IP/hostname is accessible from remote servers
+- Check firewall rules allow incoming HTTP/HTTPS connections
+- Ensure Apache/Nginx is running on the master server
+- Review callback URL format in database
+
+<Note>
+Callback URLs are automatically generated as:
+```
+http://[master-server]/includes/callback.php?token=[token]&id=[id]
+```
+</Note>
+
+## Multi-Location Deployment
+
+GamePanelX excels at managing game servers across multiple locations:
+
+```mermaid
+graph TD
+    A[GamePanelX Master] --> B[Local Server - HQ]
+    A --> C[Remote Server - US East]
+    A --> D[Remote Server - US West]
+    A --> E[Remote Server - EU]
+    A --> F[Remote Server - Asia]
+```
+
+Benefits:
+- Lower latency for players in different regions
+- Redundancy and high availability
+- Geographic distribution
+- Resource optimization
+
+## Next Steps
+
+- [Create game templates](/admin/templates) on your network servers
+- [Deploy game servers](/servers/creating-servers) across your network
+- [Configure system settings](/admin/settings)

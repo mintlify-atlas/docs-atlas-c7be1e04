@@ -1,0 +1,657 @@
+---
+title: Remote Scripts
+description: Understand and utilize GamePanelX remote server management scripts
+---
+
+GamePanelX uses a collection of remote Bash scripts to manage game servers on distributed nodes. These scripts handle server creation, updates, restarts, and various administrative tasks. All scripts reside in the `_SERVERS/scripts/` directory on each node.
+
+## Script Overview
+
+Remote scripts are executed via SSH on the game server nodes and communicate back to the control panel through callback URLs. They provide the foundation for GamePanelX's distributed architecture.
+
+<Note>
+All remote scripts are designed to run under the game server user account, not as root. This provides security isolation between different server instances.
+</Note>
+
+## Core Scripts
+
+### CreateServer
+
+Creates a new game server instance from a template.
+
+**Parameters:**
+
+```bash
+./CreateServer [OPTIONS]
+
+Options:
+  -u  Server username
+  -i  Server IP address
+  -p  Server port
+  -x  Template ID
+  -s  Start server after creation (yes/no)
+  -w  Working directory
+  -P  PID file location
+  -o  Complete command line to run
+  -c  Callback URL
+```
+
+**Example Usage:**
+
+```bash
+./CreateServer -u user123 -i 192.168.10.10 -p 27015 -x 27 \
+  -s yes -P server.pid \
+  -o './srcds_run -game cstrike -ip 192.168.10.10 -port 27015 +map de_dust2'
+```
+
+**Workflow:**
+
+<Steps>
+<Step title="Directory Creation">
+Creates the server directory: `$HOME/accounts/$username/$ip.$port`
+</Step>
+
+<Step title="Template Extraction">
+Extracts the game files from the template archive:
+```bash
+tar -zxf $HOME/templates/$tpl_id.tar.gz -C $gpxdir/
+```
+</Step>
+
+<Step title="Background Monitoring">
+Forks a background process to monitor extraction completion
+</Step>
+
+<Step title="Callback Notification">
+Sends status updates to the control panel via callback URL
+</Step>
+
+<Step title="Server Start">
+If `-s yes` is specified, automatically starts the server using the Restart script
+</Step>
+</Steps>
+
+### Restart
+
+Starts or restarts a game server instance.
+
+**Parameters:**
+
+```bash
+./Restart [OPTIONS]
+
+Options:
+  -u  Client's GPX username
+  -i  Server IP address
+  -p  Server port
+  -P  Server PID filename (optional)
+  -w  Working directory (optional)
+  -s  Unsuspend server (optional)
+  -o  Complete command line
+  -c  Taskset CPU number/core (optional)
+  -l  Enable logging (optional)
+```
+
+**Example Usage:**
+
+```bash
+./Restart -u user123 -i 192.168.10.10 -p 27015 \
+  -w orangebox \
+  -o './srcds_run -game cstrike +ip 192.168.10.10 -port 27015 +map de_dust2 +maxplayers 12'
+```
+
+**Features:**
+- Automatically stops existing server process
+- Supports GNU Screen for console access
+- Creates PID file for process tracking
+- Can pin server to specific CPU core with taskset
+- Handles working directory changes
+
+### CreateTemplate
+
+Creates a compressed template archive from installed game files.
+
+**Parameters:**
+
+```bash
+./CreateTemplate [OPTIONS]
+
+Options:
+  -p  Path to game files (relative to $HOME)
+  -i  Template ID
+  -s  Start compression immediately (yes/no)
+  -u  Callback URL
+  -d  Debug mode (yes/no)
+```
+
+**Example Usage:**
+
+```bash
+./CreateTemplate -p tmp/24 -i 24 -s yes -u "http://panel.example.com/callback.php?id=24"
+```
+
+**Process:**
+1. Validates source directory exists
+2. Creates compressed tar.gz archive
+3. Stores in `$HOME/templates/$tpl_id.tar.gz`
+4. Sends progress updates via callback
+5. Cleans up temporary files on completion
+
+### DeleteServer
+
+Removes a game server instance and all associated files.
+
+**Parameters:**
+
+```bash
+./DeleteServer [OPTIONS]
+
+Options:
+  -u  Server username
+  -i  Server IP address
+  -p  Server port
+```
+
+**Example Usage:**
+
+```bash
+./DeleteServer -u user123 -i 192.168.10.10 -p 27015
+```
+
+<Warning>
+This permanently deletes all server files. There is no recovery option.
+</Warning>
+
+## Utility Scripts
+
+### CheckGame
+
+Queries server status using appropriate protocol commands (rcon, query port, etc.).
+
+```bash
+./CheckGame -u user123 -i 192.168.10.10 -p 27015 -g csgo -P server.pid
+```
+
+### ConfigUpdate
+
+Updates configuration files with new values using pattern matching.
+
+```bash
+./ConfigUpdate -u user123 -i 192.168.10.10 -p 27015 \
+  -f server.cfg -o "hostname" -n "My New Server Name"
+```
+
+**Parameters:**
+- `-f` Config file path
+- `-o` Old value or pattern to find
+- `-n` New value to set
+
+### CreateDirectory
+
+Creates a new directory within a server's file structure.
+
+```bash
+./CreateDirectory -u user123 -i 192.168.10.10 -p 27015 -d "custom_maps"
+```
+
+### FileContent
+
+Retrieves the contents of a server file (used by file manager).
+
+```bash
+./FileContent -u user123 -i 192.168.10.10 -p 27015 -f server.cfg
+```
+
+### FileSave
+
+Saves content to a server file (used by file editor).
+
+```bash
+./FileSave -u user123 -i 192.168.10.10 -p 27015 -f server.cfg -c "hostname My Server"
+```
+
+### FileDelete
+
+Deletes a file from the server.
+
+```bash
+./FileDelete -u user123 -i 192.168.10.10 -p 27015 -f oldfile.txt
+```
+
+## Installation Scripts
+
+### AutoInstall
+
+Automated game server installation using direct download mirrors.
+
+**Parameters:**
+
+```bash
+./AutoInstall [OPTIONS]
+
+Options:
+  -m  Mirror URL(s) - comma-separated for multiple mirrors
+  -M  MD5 checksum of download
+  -c  Command to run after download
+  -i  Template ID
+  -C  Callback URL
+  -d  Debug mode
+```
+
+**Example Usage:**
+
+```bash
+./AutoInstall \
+  -m "http://example.com/gamefiles.gz,http://mirror2.com/gamefiles.gz" \
+  -M 920df382ab316eca2d5e57fc5581f577 \
+  -c "gunzip gamefiles.gz ; mv gamefiles/* . ; rm -fr gamefiles" \
+  -i 24 \
+  -C "http://panel.example.com/callback.php" \
+  >> /dev/null 2>&1 &
+```
+
+**Workflow:**
+
+<Steps>
+<Step title="Download">
+Downloads game files from provided mirror(s), trying each in order if one fails
+</Step>
+
+<Step title="Verification">
+Verifies MD5 checksum matches expected value
+</Step>
+
+<Step title="Extraction">
+Runs the provided command to extract/organize files
+</Step>
+
+<Step title="Template Creation">
+Automatically calls CreateTemplate to archive the installation
+</Step>
+</Steps>
+
+See [SteamCMD Integration](/advanced/steamcmd) for Steam-specific installation scripts.
+
+## User Management Scripts
+
+### CreateUser
+
+Creates a new system user account for game servers.
+
+```bash
+./CreateUser -u newuser123 -p "SecurePassword"
+```
+
+### DeleteUser
+
+Removes a system user account.
+
+```bash
+./DeleteUser -u olduser123
+```
+
+### ChangePassword
+
+Changes a user's password.
+
+```bash
+./ChangePassword -u user123 -p "NewSecurePassword"
+```
+
+## Status Checking Scripts
+
+### CheckCreateServerStatus
+
+Monitors the progress of server creation.
+
+```bash
+./CheckCreateServerStatus -u user123 -i 192.168.10.10 -p 27015
+```
+
+Returns:
+- `complete` - Server creation finished
+- `running` - Still extracting template
+- `failed` - An error occurred
+
+### CheckUpdateStatus
+
+Monitors game server update progress.
+
+```bash
+./CheckUpdateStatus -u user123 -i 192.168.10.10 -p 27015
+```
+
+### CheckInstall
+
+Checks if a server installation is complete.
+
+```bash
+./CheckInstall -u user123 -i 192.168.10.10 -p 27015
+```
+
+### CheckTemplateStatus
+
+Monitors template creation progress.
+
+```bash
+./CheckTemplateStatus -i 24
+```
+
+Returns percentage complete or status message.
+
+## Script Communication
+
+### Callback URLs
+
+Most scripts support callback URLs for status updates:
+
+```bash
+callback_url="http://panel.example.com/callback.php?id=123&token=abc"
+$cback "$callback_url&do=status&update=complete"
+```
+
+**Common Callback Parameters:**
+- `do=status` - Status update type
+- `update=` - Status value (complete, failed, running)
+- `percent=` - Progress percentage (for downloads/extractions)
+- `error=` - Error message if failed
+
+### Logging
+
+Scripts log to standardized locations:
+
+```bash
+$HOME/logs/servers.log      # Server operations
+$HOME/logs/steam.log         # Steam installations
+$HOME/logs/templates.log     # Template creation
+```
+
+**Log Entry Format:**
+
+```
+(date) (hostname) ScriptName: Action description
+```
+
+**Example:**
+
+```
+(2026-03-05 10:30:45) node1.example.com CreateServer: Creating server directory /home/gpxuser/accounts/user123/192.168.1.100.27015 ...
+```
+
+## PID File Management
+
+Scripts create PID files to track running processes:
+
+```bash
+# Server PID
+echo $pid > $gpxdir/.gpxserver.pid
+
+# Screen session PID
+echo $screen_pid > $gpxdir/.gpxscreen.pid
+
+# Update process PID
+echo $steam_pid > $gpxdir/.gpxupdatepid
+```
+
+**PID File Locations:**
+- `.gpxserver.pid` - Main server process ID
+- `.gpxscreen.pid` - GNU Screen session ID
+- `.gpxsteam.pid` - Steam update process ID
+- `.gpxupdatepid` - Generic update process ID
+
+## Process Management
+
+### GNU Screen Integration
+
+Scripts prefer GNU Screen for server processes when available:
+
+```bash
+if [ "$(which screen 2>&1 | grep 'no screen in')" ]
+then
+    # No screen, run directly
+    $srv_cmd_line >> $serverlog 2>&1 &
+else
+    # Use screen for console access
+    screen -d -m -S "$srv_ip.$srv_port" $srv_cmd_line
+fi
+```
+
+**Benefits of Screen:**
+- Access server console remotely
+- Persistent sessions
+- Easy process management
+
+**Screen Session Naming:**
+
+```
+<IP>.<PORT>
+Example: 192.168.1.100.27015
+```
+
+### Taskset CPU Pinning
+
+Optionally pin servers to specific CPU cores:
+
+```bash
+if [ "$taskset_cpu" ]
+then
+    taskset -c $taskset_cpu $srv_cmd_line &
+else
+    $srv_cmd_line &
+fi
+```
+
+**Example Usage:**
+
+```bash
+# Pin to CPU core 2
+./Restart -u user123 -i 192.168.1.100 -p 27015 -c 2 -o "./hlds_run ..."
+```
+
+## Best Practices
+
+<Accordion title="Always use absolute paths in callbacks">
+```bash
+# ✅ Good
+callback_url="http://panel.example.com/callback.php?id=123"
+
+# ❌ Bad
+callback_url="callback.php?id=123"
+```
+</Accordion>
+
+<Accordion title="Handle errors gracefully">
+```bash
+if [ ! -d $server_dir ]
+then
+    echo "Error: Server directory does not exist"
+    $cback "$callback_url&do=status&update=failed&error=missing_dir"
+    exit 1
+fi
+```
+</Accordion>
+
+<Accordion title="Clean up temporary files">
+```bash
+# Clean up after operations
+rm -f /tmp/tempfile_${tpl_id}
+rm -rf $HOME/tmp/$tpl_id
+```
+</Accordion>
+
+<Accordion title="Use background processes for long operations">
+```bash
+# Fork long operations to background
+{
+    # Long running task here
+    ./steamcmd.sh +app_update 740 validate
+    
+    # Callback when done
+    $cback "$callback_url&do=status&update=complete"
+} >> /dev/null 2>&1 &
+
+echo "success"  # Return immediately to PHP
+```
+</Accordion>
+
+## Security Considerations
+
+<Warning>
+Remote scripts execute with the privileges of the game server user. Never run these scripts as root.
+</Warning>
+
+**Security Features:**
+- Scripts use relative paths from `$HOME`
+- No scripts execute arbitrary PHP code
+- File operations restricted to user's directories
+- Password parameters should be passed securely
+- Callback URLs should include authentication tokens
+
+**Protecting Scripts:**
+
+```apache
+# _SERVERS/scripts/.htaccess
+Order Deny,Allow
+Deny from all
+```
+
+## Debugging Scripts
+
+Enable debug mode with the `-d yes` parameter:
+
+```bash
+./CreateServer -u user123 -i 192.168.1.100 -p 27015 -x 24 -d yes
+```
+
+**Debug output includes:**
+- Detailed variable values
+- Each step of execution
+- Full error messages
+- Timing information
+
+**Manual Script Testing:**
+
+```bash
+# SSH to game server node as game user
+ssh gameuser@node1.example.com
+
+# Navigate to scripts directory
+cd scripts/
+
+# Run script manually with test parameters
+./CreateServer -u testuser -i 127.0.0.1 -p 27015 -x 24
+```
+
+## Common Issues
+
+<AccordionGroup>
+<Accordion title="Permission denied errors">
+Ensure scripts are executable:
+```bash
+chmod +x $HOME/scripts/*
+```
+</Accordion>
+
+<Accordion title="Missing GNU Screen">
+Install screen package or scripts will fall back to direct execution:
+```bash
+# Ubuntu/Debian
+sudo apt-get install screen
+
+# CentOS/RHEL
+sudo yum install screen
+```
+</Accordion>
+
+<Accordion title="Callback failures">
+Verify network connectivity from node to control panel:
+```bash
+wget -qO- "http://panel.example.com/callback.php?test=1"
+```
+</Accordion>
+
+<Accordion title="PID file issues">
+Clean stale PID files if processes aren't tracked correctly:
+```bash
+rm -f $HOME/accounts/user123/192.168.1.100.27015/.gpx*.pid
+```
+</Accordion>
+</AccordionGroup>
+
+## Advanced Usage
+
+### Custom Script Parameters
+
+Extend existing scripts by adding custom parameters:
+
+```bash
+custom_param=
+
+while getopts "u:i:p:x:C:" OPTION
+do
+    case $OPTION in
+        C)
+            custom_param=$OPTARG
+            ;;
+    esac
+done
+
+# Use custom parameter in your logic
+if [ "$custom_param" == "special" ]
+then
+    # Custom behavior
+fi
+```
+
+### Chain Script Operations
+
+Execute multiple scripts in sequence:
+
+```bash
+# Create server and immediately start it
+$HOME/scripts/CreateServer -u user123 -i 192.168.1.100 -p 27015 -x 24 && \
+$HOME/scripts/Restart -u user123 -i 192.168.1.100 -p 27015 -o "./server_start.sh"
+```
+
+### Script Exit Codes
+
+Use proper exit codes for automation:
+
+```bash
+# Success
+echo "success"
+exit 0
+
+# Failure
+echo "failed"
+exit 1
+```
+
+## Reference
+
+### Script Version
+
+Current remote scripts version: **v3.0.14**
+
+Version information is included in each script header:
+
+```bash
+#!/bin/bash
+#
+# GamePanelX
+# Remote scripts v3.0.14
+```
+
+### Standard Variables
+
+Common variables used across scripts:
+
+```bash
+$HOME              # User home directory
+$srv_username      # Server owner username
+$srv_ip            # Server IP address
+$srv_port          # Server port
+$gpxdir            # Server directory path
+$callback_url      # Control panel callback URL
+$cback             # Callback command (wget -qO-)
+```

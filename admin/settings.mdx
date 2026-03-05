@@ -1,0 +1,349 @@
+---
+title: 'System Settings'
+description: 'Configuring global GamePanelX V3 system settings'
+icon: 'gear'
+---
+
+The System Settings page allows administrators to configure global options that affect the entire GamePanelX installation.
+
+## Settings Overview
+
+System settings are organized into several categories:
+
+<CardGroup cols={2}>
+  <Card title="General Settings" icon="sliders">
+    Language, theme, email, and company information
+  </Card>
+  <Card title="Steam Configuration" icon="steam">
+    Steam account credentials for automated game installations
+  </Card>
+  <Card title="API Settings" icon="code">
+    API key for programmatic access
+  </Card>
+  <Card title="Version Information" icon="tag">
+    Current GamePanelX version
+  </Card>
+</CardGroup>
+
+## General Settings
+
+### Default Language
+
+Select the default language for the GamePanelX interface:
+
+- Language files are located in `/languages/` directory
+- Available languages are automatically detected from PHP files in the languages folder
+- Default: English
+
+<Info>
+To add a new language, place a translated language file (e.g., `spanish.php`) in the `/languages/` directory. It will automatically appear in the dropdown.
+</Info>
+
+### Theme
+
+Choose the visual theme for the control panel:
+
+- Themes are located in `/themes/` directory
+- Each subdirectory represents an available theme
+- Themes control colors, layouts, and styling
+
+```
+/themes/
+  ├── default/
+  ├── dark/
+  └── custom/
+```
+
+<Note>
+Users can override the default theme in their individual account settings.
+</Note>
+
+### Email Address
+
+The default email address used for:
+- System notifications
+- Password resets
+- User communications
+- Administrative alerts
+
+**Example**: `admin@yourdomain.com`
+
+<Warning>
+Ensure your server's mail system is properly configured to send emails from this address.
+</Warning>
+
+### Company Name
+
+Enter your company or organization name. This appears:
+- In email templates
+- On login pages (depending on theme)
+- In system-generated messages
+
+**Example**: `Acme Game Servers`
+
+## API Configuration
+
+### API Key
+
+The API key authenticates programmatic access to GamePanelX:
+
+- Automatically generated during installation
+- Read-only in the interface (cannot be edited)
+- Used for REST API requests
+- Required in API request headers
+
+<Info>
+To use the API, include the API key in your requests:
+```bash
+curl -H "X-API-Key: your-api-key-here" \
+  https://your-gpx-server/api/api.php?action=list_servers
+```
+</Info>
+
+<Warning>
+Keep your API key secure. It grants full administrative access to your GamePanelX installation.
+</Warning>
+
+### Regenerating API Key
+
+To regenerate the API key:
+
+1. Access the database directly
+2. Update the `api_key` value in the `configuration` table
+3. Use a secure random string generator
+
+```sql
+UPDATE configuration 
+SET config_value = 'new-secure-random-key' 
+WHERE config_setting = 'api_key';
+```
+
+## Steam Configuration
+
+For automatic Steam-based game installations, configure Steam account credentials:
+
+### Steam Login User
+
+Your Steam account username used for SteamCMD authentication.
+
+**Requirements**:
+- Valid Steam account
+- Account must own the games you want to install (for paid games)
+- Consider using a dedicated Steam account for GamePanelX
+
+### Steam Login Password
+
+The password for your Steam account.
+
+<Warning>
+**Security Considerations**:
+- Password is encrypted in the database using base64 encoding with obfuscation
+- Only use a dedicated Steam account for GamePanelX, never your personal account
+- Enable Steam Guard for additional security
+</Warning>
+
+### Steam Auth Code
+
+Steam Guard authentication code for two-factor authentication.
+
+<Steps>
+  <Step title="Enable Steam Guard">
+    Ensure Steam Guard is enabled on your Steam account.
+  </Step>
+  
+  <Step title="Retrieve Auth Code">
+    When prompted by Steam, obtain the authentication code from:
+    - Steam Mobile App (recommended)
+    - Email (if email-based Steam Guard is used)
+  </Step>
+  
+  <Step title="Enter Code">
+    Paste the code into the Steam Auth Code field.
+  </Step>
+  
+  <Step title="Save Settings">
+    Click Save to store the authentication code.
+  </Step>
+</Steps>
+
+<Info>
+Steam authentication codes are time-sensitive. You may need to update this code periodically if SteamCMD installations fail with authentication errors.
+</Info>
+
+### Steam Installation Process
+
+With Steam credentials configured, GamePanelX can automatically:
+
+1. Authenticate with Steam servers
+2. Download game server files via SteamCMD
+3. Install games without manual intervention
+4. Update installed games
+
+**Supported Steam Installation Methods**:
+
+| Method | Description | Status |
+|--------|-------------|--------|
+| SteamCMD (Method 2) | Modern Steam installer | **Recommended** |
+| hldsupdatetool (Method 1) | Legacy Steam installer | Deprecated |
+
+## Version Information
+
+The **Version** field displays the current GamePanelX installation version.
+
+- Read-only field
+- Used for troubleshooting
+- Checked during update processes
+
+<Note>
+GamePanelX automatically checks for updates when you access the admin dashboard. If an update is available, you'll receive a notification.
+</Note>
+
+## Saving Settings
+
+After modifying any settings:
+
+1. Review your changes
+2. Click the **Save** button at the bottom of the page
+3. Wait for the success confirmation
+
+<Info>
+Settings are saved via AJAX, so the page won't reload. Watch for the success message in the info box at the top of the page.
+</Info>
+
+## Configuration File Settings
+
+Some advanced settings are not available in the web interface and must be configured in `/configuration.php`:
+
+### Database Configuration
+
+```php
+define('DBHOST', 'localhost');      // Database host
+define('DBUSER', 'gpx_user');       // Database username
+define('DBPASS', 'secure_password'); // Database password
+define('DBNAME', 'gpx_database');   // Database name
+```
+
+### Document Root
+
+```php
+define('DOCROOT', '/var/www/gamepanelx');
+```
+
+Absolute path to the GamePanelX installation directory.
+
+### Debug Mode
+
+```php
+define('GPXDEBUG', false);  // Set to true to enable debug mode
+```
+
+<Warning>
+**Debug mode should only be enabled during development or troubleshooting:**
+- Displays detailed error messages
+- Shows MySQL queries and errors
+- Exposes system paths
+- Never enable on production systems
+</Warning>
+
+### Encryption Key
+
+```php
+$settings['enc_key'] = 'your-encryption-key';
+```
+
+Used to encrypt sensitive data like SSH passwords.
+
+<Warning>
+**Critical Security Setting:**
+- Generated during installation
+- Must remain consistent for data to be decrypted
+- Changing this key will break access to existing network servers
+- Store backups securely
+</Warning>
+
+## Plugin Settings
+
+The settings page includes a plugin hook for extending functionality:
+
+```php
+$Plugins->do_action('settings_table');
+```
+
+Plugins can add custom settings fields by hooking into this action.
+
+<Info>
+For more information on extending GamePanelX with plugins, see the [Plugin Development](/advanced/plugins) documentation.
+</Info>
+
+## Troubleshooting Settings
+
+### Settings Not Saving
+
+<Steps>
+  <Step title="Check Permissions">
+    Ensure the web server can write to the database:
+    ```bash
+    # Verify database connectivity
+    mysql -u gpx_user -p gpx_database
+    ```
+  </Step>
+  
+  <Step title="Review Error Logs">
+    Check Apache/Nginx error logs for PHP errors.
+  </Step>
+  
+  <Step title="Test AJAX">
+    Open browser developer tools and check for JavaScript errors.
+  </Step>
+  
+  <Step title="Verify Database Structure">
+    Ensure the `configuration` table exists and has proper structure:
+    ```sql
+    DESCRIBE configuration;
+    ```
+  </Step>
+</Steps>
+
+### Steam Authentication Failing
+
+- Verify Steam username and password are correct
+- Check that Steam Guard code is current (codes expire)
+- Ensure SteamCMD is installed on network servers
+- Try authenticating manually via SSH:
+  ```bash
+  ./steamcmd.sh +login username password authcode
+  ```
+
+### Language/Theme Changes Not Appearing
+
+- Clear browser cache
+- Check that language/theme files exist in their directories
+- Verify file permissions (should be readable by web server)
+- Log out and log back in to reload settings
+
+## Security Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Secure API Key" icon="lock">
+    Treat the API key like a password. Never expose it in public repositories or logs.
+  </Card>
+  
+  <Card title="Dedicated Steam Account" icon="steam">
+    Use a separate Steam account for GamePanelX, not your personal account.
+  </Card>
+  
+  <Card title="Strong Encryption Key" icon="key">
+    Use a long, random encryption key in configuration.php.
+  </Card>
+  
+  <Card title="Disable Debug Mode" icon="shield">
+    Always disable debug mode in production environments.
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+- [Configure network servers](/admin/network-configuration)
+- [Add game configurations](/admin/games)
+- [Create server templates](/admin/templates)
+- [Manage user accounts](/features/user-management)

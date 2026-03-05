@@ -1,0 +1,153 @@
+---
+title: Client Portal Overview
+description: Understanding the GamePanelX client interface for managing your game servers
+---
+
+The GamePanelX Client Portal provides a streamlined, AJAX-based interface for end users to manage their game servers without requiring administrative access. The portal is designed for efficient server management with real-time updates and an intuitive workflow.
+
+## Interface Layout
+
+The client portal features a clean, single-page application design that loads content dynamically:
+
+- **Top Navigation Bar**: Displays the "Game Panel" title
+- **Home Dashboard**: Quick access tiles for common actions
+- **Main Content Area**: Dynamic content panel that updates without page reloads
+- **Real-time Updates**: AJAX-powered interface for instant feedback
+
+## Home Dashboard
+
+When you first log in, you'll see the home dashboard with quick access tiles:
+
+<CardGroup cols={2}>
+  <Card title="Game Servers" icon="gamepad">
+    View and manage your game servers
+  </Card>
+  <Card title="Voice Servers" icon="microphone">
+    Access your voice communication servers
+  </Card>
+  <Card title="Settings" icon="gear">
+    Configure your account preferences and themes
+  </Card>
+  <Card title="Logout" icon="right-from-bracket">
+    Sign out of the control panel
+  </Card>
+</CardGroup>
+
+## Main Features
+
+### Server List
+
+The default view displays all your servers in a comprehensive table:
+
+- **Game Icon**: Visual identification of server type
+- **Game Name**: The game/application running
+- **Username**: System user associated with the server
+- **Network Address**: IP and port for connecting
+- **Description**: Custom server description
+- **Status**: Real-time online/offline status
+- **Manage Link**: Click to access server controls
+
+<Note>
+The server list automatically queries all your servers to display their current online/offline status using GameQ.
+</Note>
+
+### Status Indicators
+
+Servers display different status colors:
+
+- **Green (Online)**: Server is running and responding to queries
+- **Red (Offline)**: Server is not responding
+- **Blue (Installing)**: Server installation in progress
+- **Orange (Unknown)**: Status cannot be determined
+- **Red (Failed)**: Installation or startup failed
+
+### Pagination
+
+If you have more than 15 servers, the interface provides pagination controls at the bottom of the server list. Click page numbers to navigate between pages.
+
+## Server Management Tabs
+
+Clicking on a server opens a tabbed interface with four main sections:
+
+<Steps>
+  <Step title="Info Tab">
+    View server status, connection details, and control buttons (restart, stop, update)
+  </Step>
+  <Step title="Settings Tab">
+    Configure server parameters, ports, and game-specific settings
+  </Step>
+  <Step title="Files Tab">
+    Browse and manage server files and directories
+  </Step>
+  <Step title="Startup Tab">
+    Customize command-line parameters and startup options
+  </Step>
+</Steps>
+
+## User Experience Features
+
+### AJAX Architecture
+
+All interactions use AJAX for a seamless experience:
+
+- No page reloads required
+- Instant visual feedback
+- Smooth transitions between views
+- Real-time status updates
+
+### Modal Dialogs
+
+Common actions use modal overlays:
+
+- File editing
+- Directory creation
+- Confirmation prompts
+- Information messages
+
+### Information Box
+
+The info box provides immediate feedback:
+
+- **Success** (green checkmark): Action completed successfully
+- **Failure** (red X): Action failed with error message
+- **Info** (blue i): Processing or loading indicator
+
+<Tip>
+The interface includes a confirmation prompt when you try to leave the page to prevent accidental navigation and data loss.
+</Tip>
+
+## Theme Support
+
+GamePanelX supports multiple themes:
+
+- Themes are stored in the `themes/` directory
+- Each user can select their preferred theme
+- Theme selection persists across sessions
+- Custom themes can be created
+
+## Session Management
+
+<Warning>
+Client users cannot access the panel while logged in as an admin. The system enforces role separation for security.
+</Warning>
+
+Sessions are managed server-side with:
+
+- Automatic timeout after inactivity
+- Secure session handling
+- User ID and permissions stored in session
+- Current directory tracking for file management
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Managing Servers" icon="server" href="/client/managing-servers">
+    Learn how to control your servers
+  </Card>
+  <Card title="File Management" icon="folder" href="/client/file-management">
+    Work with server files and configs
+  </Card>
+  <Card title="Console Access" icon="terminal" href="/client/console-access">
+    Execute commands and view output
+  </Card>
+</CardGroup>

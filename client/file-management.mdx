@@ -1,0 +1,388 @@
+---
+title: File Management
+description: Browse, edit, and manage files on your game servers
+---
+
+GamePanelX provides a comprehensive file management system that allows you to browse directories, edit configuration files, upload files, and manage your server's filesystem directly from the browser.
+
+## Accessing the File Manager
+
+To access file management for a server:
+
+<Steps>
+  <Step title="Open Server Management">
+    Click on a server from your server list
+  </Step>
+  <Step title="Navigate to Files Tab">
+    Click the **Files** tab in the server management interface
+  </Step>
+  <Step title="Wait for Loading">
+    The file list loads with a "Loading..." indicator
+  </Step>
+</Steps>
+
+## File Browser Interface
+
+The file browser displays files and directories in a table format:
+
+### Table Columns
+
+| Column | Description |
+|--------|-------------|
+| **Icon** | File or folder icon (clickable) |
+| **Name** | Filename or directory name (clickable for editable files) |
+| **Modified** | Last modification date |
+| **Accessed** | Last access date |
+| **Size** | File size in bytes |
+| **Delete** | Delete button for files |
+
+<Note>
+Directories and files are automatically sorted with directories appearing first, then files, both in alphabetical order.
+</Note>
+
+## Navigating Directories
+
+### Opening Folders
+
+To navigate into a directory:
+
+- Click the **folder icon**
+- Or click the **folder name** link
+
+The interface tracks your current directory path and displays it at the top:
+
+```text
+Working Dir: /addons/sourcemod/configs
+```
+
+### Going Back
+
+To return to the parent directory:
+
+- Click the **"Go Back"** link at the top of the file list
+- The back button shows a left arrow icon
+
+<Tip>
+Your current directory is tracked in the session, so navigating between tabs and returning to the Files tab maintains your position.
+</Tip>
+
+## Editing Files
+
+### Editable File Types
+
+You can edit files with the following extensions:
+
+- `.txt` - Text files
+- `.cfg` - Configuration files
+- `.rc` - Runtime configuration
+- `.log` - Log files
+- `.ini` - INI configuration files
+- `.inf` - Information files
+- `.vdf` - Valve Data Format files
+- `.yml` - YAML files
+- `.properties` - Properties files
+- `.json` - JSON files
+- `.conf` - Configuration files
+
+### Editing Workflow
+
+<Steps>
+  <Step title="Open File">
+    Click on an editable filename to open the editor
+  </Step>
+  <Step title="Edit Content">
+    Modify the file content in the textarea editor
+  </Step>
+  <Step title="Save Changes">
+    Click the **Save** button below the editor
+  </Step>
+  <Step title="Confirmation">
+    Wait for the success confirmation in the info box
+  </Step>
+</Steps>
+
+### File Editor Features
+
+```text
+- Large textarea with monospace font
+- White-space preserved (pre-formatted)
+- Full file content loaded
+- Syntax preserved
+- Auto-save on button click
+```
+
+<Warning>
+When editing files, always make backups of important configurations. Invalid syntax in config files can prevent your server from starting.
+</Warning>
+
+## Uploading Files
+
+For local servers, file uploads are supported through an AJAX uploader.
+
+### Upload Interface
+
+The upload widget appears at the top of the file browser:
+
+1. Click the upload area to select files
+2. Or drag and drop files onto the upload zone
+3. Files upload to the current directory automatically
+4. Progress indicators show upload status
+
+<Note>
+File upload functionality is only available for local servers. Remote servers accessed via SSH/SFTP use different file transfer methods.
+</Note>
+
+### Upload Workflow
+
+<Steps>
+  <Step title="Navigate to Target Directory">
+    Browse to where you want to upload files
+  </Step>
+  <Step title="Select Files">
+    Click the upload widget and choose files
+  </Step>
+  <Step title="Wait for Upload">
+    Files upload with progress indicator
+  </Step>
+  <Step title="Refresh View">
+    Reload the directory to see new files
+  </Step>
+</Steps>
+
+## Creating Files and Directories
+
+### Creating a New File (Admin Only)
+
+Administrators can create new files:
+
+<Steps>
+  <Step title="Click Add File">
+    Click the "Add File" link at the bottom of the file list
+  </Step>
+  <Step title="Enter Details">
+    A modal opens - enter the filename and content
+  </Step>
+  <Step title="Save">
+    Click Save to create the file in the current directory
+  </Step>
+  <Step title="File Appears">
+    The new file appears in the file list automatically
+  </Step>
+</Steps>
+
+### Creating a New Directory (Admin Only)
+
+Administrators can create directories:
+
+<Steps>
+  <Step title="Click Add Directory">
+    Click the "Add Directory" link at the bottom
+  </Step>
+  <Step title="Enter Name">
+    Type the directory name in the modal prompt
+  </Step>
+  <Step title="Create">
+    Click the create button
+  </Step>
+  <Step title="Directory Appears">
+    The new folder appears in the file list
+  </Step>
+</Steps>
+
+<Tip>
+When creating files or directories, they are created in your current working directory. Navigate to the correct location first.
+</Tip>
+
+## Deleting Files and Directories
+
+### Deleting Files
+
+To delete a file:
+
+<Steps>
+  <Step title="Click Delete Icon">
+    Click the red X icon in the Delete column
+  </Step>
+  <Step title="Confirm Deletion">
+    A confirmation prompt appears asking "Are you sure?"
+  </Step>
+  <Step title="Confirm">
+    Click OK to permanently delete the file
+  </Step>
+  <Step title="File Removed">
+    The file row fades out and is removed from the list
+  </Step>
+</Steps>
+
+### Deleting Directories
+
+Directories can only be deleted if they are empty:
+
+1. Navigate inside the directory
+2. Delete all files and subdirectories
+3. Go back to the parent directory
+4. When a directory is empty, a "Remove this directory" link appears
+
+<Warning>
+File and directory deletions are permanent and cannot be undone. Always verify before confirming deletion.
+</Warning>
+
+## Local vs Remote File Access
+
+GamePanelX handles files differently based on server location:
+
+### Local Servers
+
+```php
+// Files accessed directly on the same machine
+Path: /home/user/_SERVERS/accounts/username/ip.port/
+Method: Direct filesystem access (PHP fopen/fread)
+Features:
+  - File uploads supported
+  - Direct read/write
+  - Fast operations
+```
+
+### Remote Servers
+
+```php
+// Files accessed via SSH/SFTP
+Method: PHPSecLib (Pure-PHP SSH Implementation)
+Features:
+  - SFTP file listing
+  - Remote file read/write
+  - SSO (Single Sign-On) user authentication
+  - Secure encrypted connections
+```
+
+<Note>
+Remote file operations use the server's SSO credentials, ensuring users can only access files their system user has permissions for.
+</Note>
+
+## File Management Security
+
+### Path Validation
+
+GamePanelX implements strict path validation:
+
+- Paths starting with `.` are rejected (prevents `../` traversal attacks)
+- Filenames are sanitized
+- Users can only access their own server directories
+- System checks network ID and user ownership
+
+### Permission Checks
+
+```php
+// Every file operation verifies:
+1. User is logged in
+2. Server ID belongs to the user
+3. Network permissions are correct
+4. File paths are within allowed directories
+5. SSO user has filesystem permissions
+```
+
+## Working Directory Session
+
+Your current directory is tracked in the PHP session:
+
+```php
+$_SESSION['curdir']  // Stores current working directory
+```
+
+This allows:
+
+- Persistent navigation between page loads
+- Correct relative path resolution
+- File operations in the current directory
+- Back button functionality
+
+<Tip>
+If you get lost in the directory structure, navigate back to the Files tab to reset to the server's root directory.
+</Tip>
+
+## File Browser Actions Reference
+
+### AJAX Actions
+
+All file operations use AJAX for seamless interaction:
+
+| Action | URL Parameter | Description |
+|--------|---------------|-------------|
+| Load Directory | `a=file_load_dir` | List files in a directory |
+| Save Content | `a=file_actions&do=savecontent` | Save edited file |
+| Delete File | `a=file_actions&do=delete` | Remove a file |
+| Delete Directory | `a=file_actions&do=delete_dir` | Remove empty directory |
+| Create File | `a=file_actions&do=save_newfile` | Create new file |
+| Create Directory | `a=file_actions&do=create_newdir` | Create new folder |
+
+## Common File Management Tasks
+
+### Editing a Configuration File
+
+<Steps>
+  <Step title="Navigate to Config">
+    Browse to your server's config directory (often `/cfg` or `/configs`)
+  </Step>
+  <Step title="Open Config File">
+    Click on the `.cfg` file you want to edit
+  </Step>
+  <Step title="Make Changes">
+    Modify settings in the editor
+  </Step>
+  <Step title="Save and Restart">
+    Save the file, then restart your server from the Info tab
+  </Step>
+</Steps>
+
+### Backing Up Configuration Files
+
+<Steps>
+  <Step title="Download Original">
+    Use SFTP/FTP to download important files to your computer
+  </Step>
+  <Step title="Edit via Panel">
+    Make changes through the web interface
+  </Step>
+  <Step title="Test Changes">
+    Restart and verify server works correctly
+  </Step>
+  <Step title="Keep Backups">
+    Maintain local copies of working configurations
+  </Step>
+</Steps>
+
+<Warning>
+The web file manager does not provide download functionality. Use external FTP/SFTP tools for backing up or downloading files.
+</Warning>
+
+## Troubleshooting
+
+### Cannot Edit Files
+
+- Verify the file extension is in the editable list
+- Check if you have permissions for the Files tab
+- Ensure the server is not locked by another process
+
+### Permission Errors
+
+- Check that the system user has write permissions
+- Verify ownership of files (should match gameserver user)
+- Contact admin if filesystem permissions are incorrect
+
+### Files Not Appearing
+
+- Ensure you're in the correct directory
+- Try going back and re-entering the folder
+- Check if files were created by a different user
+- Verify the server has completed installation
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Console Access" icon="terminal" href="/client/console-access">
+    Learn to use the server console and send commands
+  </Card>
+  <Card title="Server Settings" icon="gear" href="/client/managing-servers">
+    Configure server parameters and startup options
+  </Card>
+</CardGroup>

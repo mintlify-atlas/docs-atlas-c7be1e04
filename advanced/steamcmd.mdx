@@ -1,0 +1,684 @@
+---
+title: SteamCMD Integration
+description: Install and update Steam-based game servers automatically
+---
+
+GamePanelX V3 includes comprehensive SteamCMD integration for installing and updating Steam-based game servers. The system supports both the legacy Steam installer and the modern SteamCMD tool, with automatic fallback and error handling.
+
+## Overview
+
+SteamCMD is Valve's command-line tool for installing and updating dedicated game servers. GamePanelX automates the entire SteamCMD workflow, from initial setup to game installation and template creation.
+
+<Note>
+Steam and SteamCMD are trademarks owned by Valve Corporation. GamePanelX is not affiliated with Valve - these are simply integration scripts for their server tools.
+</Note>
+
+## SteamCMD Scripts
+
+GamePanelX provides three main scripts for Steam integration:
+
+### SteamCMDInstall
+
+Modern installation script using the current SteamCMD tool.
+
+**Location:** `_SERVERS/scripts/SteamCMDInstall`
+
+**Parameters:**
+
+```bash
+./SteamCMDInstall [OPTIONS]
+
+Options:
+  -g  Steam App ID (required)
+  -i  Template ID (required)
+  -l  Steam login username (optional, default: anonymous)
+  -p  Steam login password (optional, required if -l provided)
+  -c  Steam Guard code (optional, for accounts with Steam Guard)
+  -u  Callback URL for status updates
+  -d  Debug mode (yes to enable)
+```
+
+**Example Usage:**
+
+<CodeGroup>
+
+```bash Anonymous Login
+# Install CS:GO (App ID 740) anonymously
+./SteamCMDInstall -g 740 -i 24 -u "http://panel.example.com/callback.php?id=24"
+```
+
+```bash With Steam Account
+# Install with Steam account credentials
+./SteamCMDInstall -g 740 -i 24 \
+  -l steamuser123 \
+  -p "MySecurePassword" \
+  -u "http://panel.example.com/callback.php?id=24"
+```
+
+```bash With Steam Guard
+# Install with Steam Guard authentication
+./SteamCMDInstall -g 740 -i 24 \
+  -l steamuser123 \
+  -p "MySecurePassword" \
+  -c "ABC123" \
+  -u "http://panel.example.com/callback.php?id=24"
+```
+
+</CodeGroup>
+
+### SteamCMDFunctions
+
+Shared functions used by SteamCMD scripts.
+
+**Location:** `_SERVERS/scripts/SteamCMDFunctions`
+
+This file contains the `steamcmd_update()` function which handles:
+- SteamCMD download and setup
+- Library dependency checking
+- Authentication handling
+- Game installation/updating
+
+**Usage in scripts:**
+
+```bash
+# Source the functions
+. $HOME/scripts/SteamCMDFunctions
+
+# Call the update function
+steamcmd_update $steam_game
+```
+
+### SteamInstall (Legacy)
+
+Legacy installation script for older Steam servers using hldsupdatetool.
+
+**Location:** `_SERVERS/scripts/SteamInstall`
+
+<Warning>
+This script is for legacy games only. Use SteamCMDInstall for modern games.
+</Warning>
+
+**Parameters:**
+
+```bash
+./SteamInstall [OPTIONS]
+
+Options:
+  -g  Steam game name (e.g., "cstrike", "tf")
+  -i  Template ID
+  -u  Callback URL
+  -d  Debug mode
+```
+
+**Example:**
+
+```bash
+./SteamInstall -g cstrike -i 15 -u "http://panel.example.com/callback.php?id=15"
+```
+
+## Installation Workflow
+
+<Steps>
+
+<Step title="SteamCMD Setup">
+The script downloads and extracts SteamCMD:
+
+```bash
+wget -q "http://media.steampowered.com/client/steamcmd_linux.tar.gz"
+tar -zxf steamcmd_linux.tar.gz
+chmod u+x ./steamcmd.sh
+```
+</Step>
+
+<Step title="Library Check">
+Verifies required libraries are available:
+
+```bash
+# Test run to check for missing libraries
+steam_auth="$(echo quit | ./steamcmd.sh 2>&1)"
+
+# Check for missing libstdc++ (common on CentOS 5)
+if [ "$(echo $steam_auth | grep "GLIBCXX_3.4.10' not found")" ]
+then
+    wget -q "http://gamepanelx.com/files/libstdc++.so.6" -O linux32/libstdc++.so.6
+    export LD_LIBRARY_PATH=linux32/
+fi
+```
+</Step>
+
+<Step title="Authentication">
+Handles Steam login or anonymous access:
+
+```bash
+# Anonymous login
+echo "login anonymous
+force_install_dir $full_install_dir
+app_update $steam_game -validate
+quit" > .gpxsteamupdate.txt
+
+# Or authenticated login
+echo "login $steam_login_user $steam_login_pass
+force_install_dir $full_install_dir
+app_update $steam_game
+quit" > .gpxsteamupdate.txt
+```
+</Step>
+
+<Step title="Game Installation">
+Executes SteamCMD with the update script:
+
+```bash
+./steamcmd.sh +runscript .gpxsteamupdate.txt >> $steamcmd_log 2>&1 &
+steam_pid=$!
+```
+</Step>
+
+<Step title="Progress Monitoring">
+Monitors installation progress and sends updates:
+
+```bash
+while [ true ]
+do
+    # Check if completed
+    if [ "$(grep 'fully installed.' $steamcmd_log)" ]
+    then
+        # Start template creation
+        $HOME/scripts/CreateTemplate -p $this_path -i $tpl_id -s yes -u "$callback_url"
+        break
+    fi
+    
+    # Update progress percentage
+    cur_perc=$(tail $steamcmd_log | awk '{print $6}' | grep '[0-9]\.[0-9]' | tail -1)
+    $cback "$callback_url&do=steam_progress&percent=$cur_perc"
+    
+    sleep 5
+done &
+```
+</Step>
+
+</Steps>
+
+## Popular Steam App IDs
+
+| Game | App ID | Authentication |
+|------|--------|----------------|
+| Counter-Strike: Global Offensive | 740 | Anonymous |
+| Team Fortress 2 | 232250 | Anonymous |
+| Garry's Mod | 4020 | Anonymous |
+| Counter-Strike: Source | 232330 | Anonymous |
+| Left 4 Dead 2 | 222860 | Anonymous |
+| ARK: Survival Evolved | 376030 | Anonymous |
+| Rust | 258550 | Anonymous |
+| 7 Days to Die | 294420 | Anonymous |
+| Killing Floor 2 | 232130 | Anonymous |
+| Insurgency | 237410 | Anonymous |
+
+<Tip>
+Find more App IDs on the [SteamDB](https://steamdb.info/) website or [Valve's Developer Wiki](https://developer.valvesoftware.com/wiki/Dedicated_Servers_List).
+</Tip>
+
+## Authentication Options
+
+### Anonymous Login
+
+Most dedicated servers can be installed without authentication:
+
+```bash
+./SteamCMDInstall -g 740 -i 24
+```
+
+The script automatically uses `login anonymous` when no credentials are provided.
+
+### Steam Account Login
+
+Some games require a Steam account:
+
+```bash
+./SteamCMDInstall -g 232330 -i 24 -l mysteamuser -p "MyPassword123"
+```
+
+<Note>
+Create a dedicated Steam account for game server management. Never use your personal Steam account.
+</Note>
+
+### Steam Guard Handling
+
+If your Steam account has Steam Guard enabled:
+
+<Steps>
+
+<Step title="Initial attempt">
+Run the script without the `-c` parameter. It will fail and request a Steam Guard code.
+</Step>
+
+<Step title="Check email">
+Check the email associated with your Steam account for the Steam Guard code.
+</Step>
+
+<Step title="Retry with code">
+Re-run the script with the `-c` parameter:
+
+```bash
+./SteamCMDInstall -g 740 -i 24 -l myuser -p "MyPass" -c "ABC123"
+```
+</Step>
+
+</Steps>
+
+**Disabling Steam Guard (Recommended):**
+
+For dedicated server accounts, consider disabling Steam Guard:
+
+1. Log into Steam with your server account
+2. Go to Settings > Account > Manage Steam Guard
+3. Select "Turn Steam Guard off"
+
+This simplifies automated server installations.
+
+## Error Handling
+
+### Common Errors
+
+<AccordionGroup>
+
+<Accordion title="State is 0x10502 after update job">
+This is a known SteamCMD bug. The script automatically retries:
+
+```bash
+# Check for error state
+elif [ "$(tail $steamcmd_log -n5 | grep -E 'state is (0x[0-9]+) after update job.')" ]
+then
+    echo "SteamCMDInstall: Steam error, retrying install ..." >> $steam_log
+    steamcmd_update $steam_game
+fi
+```
+
+**Solution:** The script handles this automatically. If it persists, try running manually.
+</Accordion>
+
+<Accordion title="Failed to resolve hostname">
+Network connectivity issue or Steam servers are down.
+
+**Check:**
+```bash
+ping media.steampowered.com
+curl -I http://media.steampowered.com/
+```
+
+**Solution:** Verify internet connectivity and Steam service status.
+</Accordion>
+
+<Accordion title="Login Failure: Invalid Password">
+Incorrect Steam credentials.
+
+**Solution:**
+- Verify username and password are correct
+- Ensure password doesn't contain special shell characters
+- Try logging in manually via Steam client first
+</Accordion>
+
+<Accordion title="GLIBCXX_3.4.10 not found">
+Missing C++ standard library.
+
+**Automatic fix:** Script downloads `libstdc++.so.6` automatically.
+
+**Manual fix:**
+```bash
+# Ubuntu/Debian
+sudo apt-get install lib32stdc++6
+
+# CentOS/RHEL
+sudo yum install glibc.i686 libstdc++.i686
+```
+</Accordion>
+
+</AccordionGroup>
+
+### Error Monitoring
+
+Check the Steam log for errors:
+
+```bash
+tail -f $HOME/logs/steam.log
+```
+
+**Log Location:** `$HOME/logs/steam.log`
+
+**Game-specific log:** `$HOME/tmp/steam_<template_id>.log`
+
+## Progress Tracking
+
+The installation process sends progress updates via callbacks:
+
+```bash
+# Progress update format
+$cback "$callback_url&do=steam_progress&percent=45.3"
+
+# Status updates
+$cback "$callback_url&do=tpl_status&update=complete"
+$cback "$callback_url&do=tpl_status&update=failed"
+```
+
+**Progress Indicators:**
+
+- `0.0%` - Starting download
+- `1-99%` - Downloading/installing game files
+- `Success downloading` - Download complete, validating
+- `fully installed` - Installation complete
+
+## Template Creation
+
+After successful installation, the script automatically creates a template:
+
+```bash
+# Extract template path
+this_path="tmp/$tpl_id"
+
+# Start template creation
+$HOME/scripts/CreateTemplate -p $this_path -i $tpl_id -s yes -u "$callback_url"
+```
+
+The template is stored as: `$HOME/templates/$tpl_id.tar.gz`
+
+## Server Updates
+
+### Updating Installed Servers
+
+To update an existing game server with new files from Steam:
+
+<Steps>
+
+<Step title="Create update script">
+Generate a SteamCMD update script in the server directory:
+
+```bash
+echo "login anonymous
+force_install_dir $(pwd)
+app_update $steam_game -validate
+quit" > .gpxsteamupdate.txt
+```
+</Step>
+
+<Step title="Run update">
+Execute SteamCMD with the update script:
+
+```bash
+./steamcmd.sh +runscript .gpxsteamupdate.txt
+```
+</Step>
+
+<Step title="Restart server">
+Restart the game server to use updated files:
+
+```bash
+$HOME/scripts/Restart -u user123 -i 192.168.1.100 -p 27015 -o "./srcds_run ..."
+```
+</Step>
+
+</Steps>
+
+### Automated Updates
+
+GamePanelX supports automatic game server updates. The update process:
+
+1. Stops the running server
+2. Runs SteamCMD to download updates
+3. Validates game files
+4. Restarts the server
+
+**Update Command Example:**
+
+```bash
+# Store in server's update_cmd field
+./steamcmd.sh +login anonymous +force_install_dir $(pwd) +app_update 740 -validate +quit
+```
+
+## Advanced Configuration
+
+### Custom Install Directory
+
+Specify a custom installation directory:
+
+```bash
+full_install_dir=$(pwd)"/custom_location"
+
+echo "login anonymous
+force_install_dir $full_install_dir
+app_update $steam_game
+quit" > .gpxsteamupdate.txt
+```
+
+### Validation Options
+
+Force file validation during install:
+
+```bash
+# Validate all files (slower but more reliable)
+app_update $steam_game -validate
+
+# Standard install (faster)
+app_update $steam_game
+```
+
+### Beta Branches
+
+Install beta versions of games:
+
+```bash
+# Install beta branch with password
+echo "login anonymous
+force_install_dir $full_install_dir
+app_update $steam_game -beta beta_branch_name -betapassword beta_password
+quit" > .gpxsteamupdate.txt
+```
+
+### Multiple Games
+
+Install multiple games to one directory:
+
+```bash
+echo "login anonymous
+force_install_dir $install_dir
+app_update 232250
+app_update 232330
+app_update 740
+quit" > .gpxsteamupdate.txt
+```
+
+## GNU Screen Integration
+
+For server updates, scripts can use GNU Screen to allow console access:
+
+```bash
+# Create steam script with library path
+echo '#!/bin/bash' > ./.gpxsteam.sh
+echo 'export LD_LIBRARY_PATH=linux32/' >> ./.gpxsteam.sh
+echo './steamcmd.sh +runscript .gpxsteamupdate.txt' >> ./.gpxsteam.sh
+chmod u+x ./.gpxsteam.sh
+
+# Run in screen session
+screen -d -m -S "$srv_ip.$srv_port" ./.gpxsteam.sh
+```
+
+**Attach to screen session:**
+
+```bash
+screen -r 192.168.1.100.27015
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+
+<Accordion title="Installation hangs at 0%">
+**Causes:**
+- Network connectivity issues
+- Steam servers are busy/down
+- Firewall blocking Steam ports
+
+**Solution:**
+```bash
+# Check network
+ping media.steampowered.com
+
+# Check if process is running
+ps aux | grep steamcmd
+
+# Kill and retry
+killall steamcmd
+./SteamCMDInstall -g 740 -i 24
+```
+</Accordion>
+
+<Accordion title="App already running error">
+**Error:** "App already running - process 12345"
+
+**Solution:**
+```bash
+# Kill existing process
+kill -9 <pid>
+
+# Remove lock file
+rm -f /tmp/steam_*.lock
+
+# Retry installation
+```
+</Accordion>
+
+<Accordion title="Disk quota exceeded">
+**Error:** "Disk write failure" or "No space left on device"
+
+**Solution:**
+```bash
+# Check disk space
+df -h
+
+# Clean up old files
+rm -rf $HOME/tmp/*
+rm -f $HOME/templates/*.tar.gz.old
+
+# Increase quota or free up space
+```
+</Accordion>
+
+<Accordion title="Game files corrupted">
+**Solution:** Force validation:
+```bash
+./steamcmd.sh +login anonymous +force_install_dir $(pwd) +app_update 740 -validate +quit
+```
+</Accordion>
+
+</AccordionGroup>
+
+## Debug Mode
+
+Enable debug mode for detailed logging:
+
+```bash
+./SteamCMDInstall -g 740 -i 24 -d yes
+```
+
+**Debug output includes:**
+- All SteamCMD commands
+- Full authentication flow
+- Detailed error messages
+- Library loading information
+- Progress percentages
+
+**View debug output:**
+
+```bash
+tail -f $HOME/logs/steam.log
+tail -f $HOME/tmp/steam_24.log
+```
+
+## Best Practices
+
+<Accordion title="Use dedicated Steam account">
+Create a separate Steam account specifically for game server installations. Never use your personal account.
+
+```
+Username: gameserver_bot
+Email: gameservers@yourdomain.com
+Password: Strong unique password
+Steam Guard: Disabled (for automation)
+```
+</Accordion>
+
+<Accordion title="Monitor disk space">
+Steam games can be large (10-50GB+). Always verify sufficient disk space:
+
+```bash
+# Before installation
+df -h $HOME/tmp
+
+# Estimate: Add 20% buffer to game size
+required_space=$(( game_size * 120 / 100 ))
+```
+</Accordion>
+
+<Accordion title="Clean up after installation">
+Remove temporary SteamCMD files after template creation:
+
+```bash
+# Automatically handled by scripts
+rm -rf $HOME/tmp/$tpl_id
+```
+</Accordion>
+
+<Accordion title="Use anonymous login when possible">
+Most games support anonymous installation. Only use authenticated login when required:
+
+```bash
+# Preferred (anonymous)
+./SteamCMDInstall -g 740 -i 24
+
+# Only when necessary (authenticated)
+./SteamCMDInstall -g 232330 -i 24 -l user -p pass
+```
+</Accordion>
+
+## Reference
+
+### Steam Logs
+
+| Log File | Purpose |
+|----------|---------|
+| `$HOME/logs/steam.log` | Main Steam operations log |
+| `$HOME/tmp/steam_<id>.log` | Game-specific installation log |
+| `$HOME/logs/steamcmdgame.log` | Legacy game installations |
+
+### Environment Variables
+
+```bash
+LD_LIBRARY_PATH=linux32/    # Library path for 32-bit dependencies
+```
+
+### SteamCMD Commands
+
+Common SteamCMD commands used:
+
+```bash
+login <username> <password>          # Authenticate with Steam
+login anonymous                      # Anonymous login
+force_install_dir <path>            # Set install directory
+app_update <appid> [-validate]      # Install/update app
+quit                                # Exit SteamCMD
+```
+
+### Exit Codes
+
+```bash
+0  # Success
+1  # General failure
+2  # Network error
+5  # Invalid app ID
+7  # Disk write failure
+```
+
+## Additional Resources
+
+- [SteamCMD Documentation](https://developer.valvesoftware.com/wiki/SteamCMD)
+- [Dedicated Servers List](https://developer.valvesoftware.com/wiki/Dedicated_Servers_List)
+- [SteamDB - App IDs](https://steamdb.info/)
+- [Steam Server Known Issues](https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_Offensive_Dedicated_Servers_Known_Issues)

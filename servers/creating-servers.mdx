@@ -1,0 +1,220 @@
+---
+title: 'Creating Servers'
+description: 'Learn how to create and deploy game servers in GamePanelX V3'
+icon: 'plus'
+---
+
+## Overview
+
+GamePanelX V3 uses the `CreateServer` script to create new game server instances from templates. The script handles directory setup, template extraction, and optional automatic server startup.
+
+## Basic Usage
+
+The `CreateServer` script is located at `~/_SERVERS/scripts/CreateServer` and supports both creation-only and create-and-start workflows.
+
+### Create Only
+
+Create a server without starting it:
+
+```bash
+./CreateServer -u user123 -i 192.168.10.10 -p 27015 -x 27
+```
+
+### Create and Start
+
+Create a server and start it immediately:
+
+```bash
+./CreateServer -u user123 -i 192.168.10.10 -p 27015 -x 27 -s yes \
+  -P server.pid \
+  -o './srcds_run -game cstrike -ip 192.168.10.10 -port 27015 +map de_dust2'
+```
+
+## Command-Line Parameters
+
+<ParamField path="-u" type="string" required>
+  **Username**
+  
+  The client's GPX username. This determines the account directory structure.
+</ParamField>
+
+<ParamField path="-i" type="string" required>
+  **IP Address**
+  
+  The server's IP address (e.g., `192.168.10.10`). Used in the directory path.
+</ParamField>
+
+<ParamField path="-p" type="string" required>
+  **Port**
+  
+  The server port number (e.g., `27015`). Combined with IP for unique identification.
+</ParamField>
+
+<ParamField path="-x" type="string" required>
+  **Template ID**
+  
+  The template ID to use for server creation. References a template file at `~/templates/{id}.tar.gz`.
+</ParamField>
+
+<ParamField path="-s" type="string">
+  **Start Server**
+  
+  Whether to start the server after creation. Use `yes` or `y` to enable.
+</ParamField>
+
+<ParamField path="-w" type="string">
+  **Working Directory**
+  
+  The working directory to change into before starting the server (relative path).
+</ParamField>
+
+<ParamField path="-P" type="string">
+  **PID File**
+  
+  Server PID filename for tracking the process. Use local paths like `some/dir/run.pid`.
+</ParamField>
+
+<ParamField path="-o" type="string">
+  **Command Line**
+  
+  Complete command-line string to execute for starting the server.
+</ParamField>
+
+<ParamField path="-c" type="string">
+  **Callback URL**
+  
+  URL to notify about creation status. Receives `status=complete` or `status=failed` callbacks.
+</ParamField>
+
+## Server Creation Process
+
+<Steps>
+  <Step title="Validation">
+    The script validates that all required parameters are provided and checks if the server directory already exists.
+  </Step>
+  
+  <Step title="Directory Creation">
+    Creates the server directory at `~/accounts/{username}/{ip}.{port}`.
+  </Step>
+  
+  <Step title="Template Extraction">
+    Extracts the specified template archive into the server directory:
+    
+    ```bash
+    tar -zxf ~/templates/{template_id}.tar.gz -C {server_directory}/
+    ```
+    
+    The extraction process ID is saved to `.gpx_template` for monitoring.
+  </Step>
+  
+  <Step title="Completion Check">
+    The script monitors the extraction process and waits for completion.
+  </Step>
+  
+  <Step title="Optional Startup">
+    If `-s yes` is specified, the script calls the `Restart` script to start the server once extraction completes.
+  </Step>
+</Steps>
+
+## Directory Structure
+
+After successful creation, the server directory structure will be:
+
+```
+~/accounts/
+└── {username}/
+    └── {ip}.{port}/
+        ├── .gpx_template       # Template extraction PID
+        └── [template files]    # Extracted game server files
+```
+
+## Examples
+
+<CodeGroup>
+
+```bash Counter-Strike: Source Server
+./CreateServer \
+  -u john123 \
+  -i 192.168.1.100 \
+  -p 27015 \
+  -x 10 \
+  -s yes \
+  -w orangebox \
+  -o './srcds_run -game cstrike -ip 192.168.1.100 -port 27015 +map de_dust2 +maxplayers 16'
+```
+
+```bash Minecraft Server
+./CreateServer \
+  -u player456 \
+  -i 10.0.0.50 \
+  -p 25565 \
+  -x 42 \
+  -s yes \
+  -P minecraft.pid \
+  -o 'java -Xmx1024M -Xms1024M -jar minecraft_server.jar nogui'
+```
+
+```bash TeamSpeak 3 Server
+./CreateServer \
+  -u voice123 \
+  -i 192.168.1.200 \
+  -p 9987 \
+  -x 15 \
+  -s yes \
+  -o './ts3server_minimal_runscript.sh'
+```
+
+</CodeGroup>
+
+## Status Callbacks
+
+When a callback URL is provided with `-c`, the script sends HTTP requests to notify about status changes:
+
+| Status | When Triggered |
+|--------|----------------|
+| `complete` | Template extraction finished successfully |
+| `failed` | Required parameters missing or directory already exists |
+
+Callback format:
+```
+{callback_url}&do=createsrv_status&status={complete|failed}
+```
+
+## Error Handling
+
+<Warning>
+  The script will exit with an error message if:
+  - Required parameters (`-u`, `-i`, `-p`, `-x`) are missing
+  - The server directory already exists at `~/accounts/{username}/{ip}.{port}`
+  - The template extraction process cannot be started
+</Warning>
+
+<Note>
+  All operations are logged to `~/logs/servers.log` for troubleshooting.
+</Note>
+
+## Automatic Server Startup
+
+When using `-s yes`, the script automatically calls the `Restart` script after template extraction completes. The startup parameters are passed through:
+
+- If `-w` (working directory) is specified, it's passed to `Restart`
+- If `-P` (PID file) is specified, it's passed to `Restart`
+- The command line from `-o` is always passed to `Restart`
+
+<Note>
+  See [Starting, Stopping, Restarting Servers](/servers/starting-stopping) for more details on the server lifecycle.
+</Note>
+
+## Best Practices
+
+1. **Unique Identifiers**: Always use unique IP/port combinations for each server
+2. **Template Validation**: Ensure templates exist at `~/templates/{id}.tar.gz` before creating servers
+3. **Command Line Testing**: Test command lines manually before using them with `-s yes`
+4. **Callback URLs**: Use callback URLs for monitoring creation status in web interfaces
+5. **Logging**: Monitor `~/logs/servers.log` for detailed creation progress
+
+## Related Scripts
+
+- [Starting & Stopping Servers](/servers/starting-stopping) - Managing server lifecycle
+- [Updating Servers](/servers/updating-servers) - Updating game server files
+- [Working with Templates](/servers/templates) - Creating and managing templates
