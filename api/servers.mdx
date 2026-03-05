@@ -28,7 +28,7 @@ When creating a server for a new user, the system waits 4 seconds after user cre
 
 ### Endpoint
 
-```
+```http
 POST /api/api.php?class=servers&action=create
 ```
 
@@ -175,18 +175,18 @@ echo $response;
 </ResponseField>
 
 **Success Example:**
-```
+```text
 42
 ```
 
 **Error Examples:**
-```
+```text
 Invalid game specified!
 ```
-```
+```text
 Sorry, no available ip/port combinations available to handle this request!
 ```
-```
+```text
 Failed to create user: [error message]
 ```
 
@@ -202,7 +202,7 @@ This action is irreversible. All server data will be permanently deleted.
 
 ### Endpoint
 
-```
+```http
 POST /api/api.php?class=servers&action=delete
 ```
 
@@ -282,7 +282,7 @@ echo $response;
 </ResponseField>
 
 **Error Example:**
-```
+```text
 No server ID provided
 ```
 
@@ -294,7 +294,7 @@ Restarts a running game server instance.
 
 ### Endpoint
 
-```
+```http
 POST /api/api.php?class=servers&action=restart
 ```
 
@@ -374,7 +374,7 @@ echo $response;
 </ResponseField>
 
 **Error Example:**
-```
+```text
 No server ID provided
 ```
 
@@ -386,7 +386,7 @@ Stops a running game server instance.
 
 ### Endpoint
 
-```
+```http
 POST /api/api.php?class=servers&action=stop
 ```
 
@@ -466,7 +466,7 @@ echo $response;
 </ResponseField>
 
 **Error Example:**
-```
+```text
 No server ID provided
 ```
 
@@ -480,13 +480,13 @@ The suspend and unsuspend actions are not yet implemented in GamePanelX V3.
 
 ### Endpoint
 
-```
+```http
 POST /api/api.php?class=servers&action=suspend
 ```
 
 ### Response
 
-```
+```text
 Suspend/UnSuspend have not been implemented yet, sorry
 ```
 
